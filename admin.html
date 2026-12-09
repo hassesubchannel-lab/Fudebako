@@ -1,0 +1,1857 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ふでばこバトル 編集者モード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eef1f4; --panel:#fff; --ink:#1f2b3d; --ink2:#5b6577; --ink3:#8b93a3; --line:#dde2e8; --soft:#f5f7f9;
+  --redpen:#d23a3a; --ok:#2f8a57; --warn:#c77d00; --sel:#fff4f0; --gold:#c99a1e;
+  --a-write:#2f8a57; --a-cut:#cf4141; --a-stick:#d88a17; --a-erase:#3b7bc4;
+  --f-hand:"Klee One","Zen Kaku Gothic New",system-ui,sans-serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-num:"Zen Maru Gothic","Zen Kaku Gothic New",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0}
+/* カード ------------------------------------------------------- */
+.card{--ac:var(--ink-soft);width:10em;aspect-ratio:63/88;border-radius:.7em;position:relative;background:#fff;
+  box-shadow:0 .1em .35em rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden;font-family:var(--f-body);color:var(--ink);
+  border:.22em solid #e3e3e3;user-select:none;flex:none;max-width:100%}
+.card.a-write{--ac:var(--a-write)}.card.a-cut{--ac:var(--a-cut)}.card.a-stick{--ac:var(--a-stick)}.card.a-erase{--ac:var(--a-erase)}
+.card.k-goods{--ac:#7b6bb0}.card.k-support{--ac:#b0577f}
+.c-head{display:flex;align-items:center;gap:.3em;padding:.35em .4em .2em;position:relative;z-index:2}
+.c-cost{width:1.6em;height:1.6em;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--f-num);font-weight:900;font-size:.95em;flex:none}
+.c-name{font-weight:700;font-size:.92em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.c-attr{font-size:.75em;font-weight:700;color:#fff;background:var(--ac);border-radius:.3em;padding:.05em .3em;flex:none}
+.c-art{margin:0 .4em;flex:1;min-height:0;border-radius:.35em;background:color-mix(in srgb,var(--ac) 14%,#fff);position:relative;z-index:1;
+  background-image:linear-gradient(color-mix(in srgb,var(--ac) 18%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ac) 18%,transparent) 1px,transparent 1px);background-size:1em 1em}
+.c-art svg,.c-art img{width:100%;height:100%;display:block;object-fit:contain}
+.card.r-AR .c-art img,.card.r-ASR .c-art img{object-fit:cover}
+.c-foot{padding:.25em .45em .35em;position:relative;z-index:2;display:flex;flex-direction:column;gap:.15em}
+.c-stats{display:flex;justify-content:space-between;font-family:var(--f-num);font-weight:700;font-size:.78em;font-variant-numeric:tabular-nums}
+.c-stats span b{font-size:1.15em}
+.c-skill{font-size:.7em;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-rar{position:absolute;right:.35em;bottom:.3em;font-family:var(--f-num);font-weight:900;font-size:.62em;letter-spacing:.05em;z-index:3;color:var(--ink-soft)}
+.c-count{position:absolute;left:.3em;bottom:.3em;z-index:4;background:var(--ink);color:#fff;font-family:var(--f-num);font-weight:700;font-size:.75em;border-radius:.6em;padding:0 .45em}
+.c-new{position:absolute;right:.3em;top:2.1em;z-index:4;background:var(--redpen);color:#fff;font-weight:700;font-size:.7em;border-radius:.3em;padding:0 .35em}
+.card.unowned{filter:grayscale(1) brightness(1.25);opacity:.45}
+.card.unowned .c-art svg{filter:brightness(0);opacity:.25}
+
+/* レアリティ: 上ほど豪華 */
+.card.r-NR{border-color:#b9c0c8;box-shadow:0 0 0 .08em #8f99a6 inset,0 .1em .35em rgba(0,0,0,.25)}
+.card.r-R{border-color:#8fb6e0;background:linear-gradient(160deg,#fff 60%,#eaf3fc)}
+.card.r-R .c-rar{color:#3b7bc4}
+.card.r-RR{border-color:#d8b44a;background:linear-gradient(160deg,#fffdf3 50%,#f9ecc2)}
+.card.r-RR .c-rar{color:var(--gold)}
+.card.r-AR,.card.r-ASR{border-color:#2d2d2d}
+.card.r-AR .c-art,.card.r-ASR .c-art{position:absolute;inset:0;margin:0;border-radius:0;
+  background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--ac) 45%,#fff),color-mix(in srgb,var(--ac) 80%,#000) 85%)}
+.card.r-AR .c-art::before,.card.r-ASR .c-art::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle,rgba(255,255,255,.35) .08em,transparent .1em) 0 0/1.1em 1.1em}
+.card.r-AR .c-head,.card.r-AR .c-foot,.card.r-ASR .c-head,.card.r-ASR .c-foot{background:rgba(255,255,255,.82)}
+.card.r-AR .c-foot,.card.r-ASR .c-foot{margin-top:auto}
+.card.r-AR .c-art svg,.card.r-ASR .c-art svg{transform:scale(1.15)}
+.u-art img{width:100%;height:100%;object-fit:contain;display:block}
+.card.r-AR .c-rar{color:#fff;text-shadow:0 0 .2em #000}
+.card.r-SR{border-color:var(--gold);border-width:.3em;background:linear-gradient(160deg,#fffaf0,#f3dc9a)}
+.card.r-SR .c-head{background:linear-gradient(90deg,#e9c35a,#f8e6a6,#d9a92e)}
+.card.r-SR .c-rar,.card.r-SSR .c-rar{color:#8a5a00}
+.card.r-SSR,.card.r-ASR{border:.3em solid transparent;background:linear-gradient(#fffaf0,#fff) padding-box,conic-gradient(from var(--spin,0deg),#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#c77dff,#ff6b6b) border-box}
+.card.r-SSR .c-head{background:linear-gradient(90deg,#ffe7a3,#fff,#ffe7a3)}
+.card.r-SSR .c-art{background-color:#fff6db}
+.card.r-ASR .c-rar{color:#fff;text-shadow:0 0 .25em #c77dff}
+@property --spin{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--spin:360deg}}
+.card.r-SSR,.card.r-ASR{animation:spin 6s linear infinite}
+
+/* キラキラ加工(段階1〜3) */
+.card[class*="kira"]::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;mix-blend-mode:overlay;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.75) 30%,rgba(140,220,255,.6) 38%,rgba(255,170,240,.6) 46%,transparent 56%) -150% 0/250% 100%;animation:shine 3.2s ease-in-out infinite}
+.card.kira2::after{background:linear-gradient(115deg,transparent 15%,rgba(255,255,255,.85) 25%,rgba(120,220,255,.75) 33%,rgba(255,150,240,.75) 41%,rgba(255,240,140,.7) 49%,transparent 60%) -150% 0/250% 100%}
+.card.kira3::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;mix-blend-mode:color-dodge;opacity:.55;
+  background:repeating-linear-gradient(60deg,rgba(255,0,128,.25) 0 .5em,rgba(0,200,255,.25) .5em 1em,rgba(255,230,0,.25) 1em 1.5em)}
+@keyframes shine{0%,15%{background-position:-150% 0}70%,100%{background-position:150% 0}}
+.kira-tag{font-family:var(--f-num);font-size:11px;color:#9b4dca;font-weight:700}
+@media (prefers-reduced-motion:reduce){.card,.card::after{animation:none!important}}
+
+
+
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lbox{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 20px 50px -25px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.lbox h1{font-family:var(--f-hand);font-size:24px}
+.lerr{color:var(--redpen);font-size:13px;min-height:20px}
+
+input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;outline:none;min-width:0}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--ink2)}
+label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+label.f>span{font-size:12px;font-weight:700;color:var(--ink2)}
+.hint{font-size:12px;color:var(--ink3)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.grid3,.grid4{grid-template-columns:1fr 1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.red{background:var(--redpen);color:#fff;border-color:var(--redpen)}
+.btn.danger{color:var(--redpen)}
+.btn.danger.armed{background:var(--redpen);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+.ck input{width:16px;height:16px;accent-color:var(--redpen)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+
+header.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+header.bar h1{font-family:var(--f-hand);font-size:19px}
+header.bar .st{font-size:12px;opacity:.8}
+header.bar .btn{min-height:32px}
+nav.tabs{display:flex;gap:4px;padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));overflow-x:auto}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px 9px 0 0;font-weight:700;color:var(--ink2);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink)}
+main{padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.page{background:var(--panel);border-radius:0 12px 12px 12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.split{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:4px;max-height:75vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+@media (max-width:820px){.list{max-height:240px}}
+.li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.li:hover{background:var(--soft)}
+.li[aria-current=true]{background:var(--sel);box-shadow:inset 3px 0 0 var(--redpen)}
+.li .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.li .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .m{font-size:11px;color:var(--ink3);white-space:nowrap}
+.sec{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sec>h3{font-size:14px;display:flex;align-items:center;gap:8px}
+.sec>h3 small{font-weight:400;color:var(--ink3);font-size:12px}
+.prev{display:flex;gap:10px;flex-wrap:wrap}
+.prev .card{font-size:10px}
+.imgbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.imgbox .thumb{width:84px;height:84px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.imgbox .thumb img,.imgbox .thumb svg{width:100%;height:100%;object-fit:contain}
+.rtable{width:100%;border-collapse:collapse;font-size:13px}
+.rtable th,.rtable td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle}
+.rtable th{font-size:12px;color:var(--ink2)}
+.rtable input[type=number]{max-width:110px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pitem{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12.5px;cursor:pointer}
+.pitem input{accent-color:var(--redpen)}
+.pitem b{font-family:var(--f-num);font-size:11px;color:var(--ink2)}
+.warn{color:var(--warn);font-size:13px}
+.ok{color:var(--ok)}
+.err{color:var(--redpen)}
+.log{font-size:13px;min-height:1.5em}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast.on{opacity:1}
+</style>
+</head><body>
+<div id="login">
+  <form class="lbox" id="lform">
+    <h1>編集者モード</h1>
+    <p class="hint">ふでばこバトルのカードとパックを編集します。パスワードを入れてください。</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="パスワード">
+    <button class="btn pri" type="submit">入る</button>
+    <div class="lerr" id="lerr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="bar">
+    <h1>編集者モード</h1><span class="st grow" id="status"></span>
+    <a class="btn" id="previewBtn" href="index.html?preview" target="_blank" rel="noopener">ゲームで確認</a>
+    <button class="btn red" id="saveTop">GitHubへ保存</button>
+    <button class="btn" id="logout">ログアウト</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="cards" aria-selected="true">カード</button>
+    <button role="tab" data-t="packs" aria-selected="false">パック</button>
+    <button role="tab" data-t="nums" aria-selected="false">数値</button>
+    <button role="tab" data-t="gh" aria-selected="false">GitHub・設定</button>
+  </nav>
+  <main>
+    <section class="page" id="p-cards"></section>
+    <section class="page" id="p-packs" hidden></section>
+    <section class="page" id="p-nums" hidden></section>
+    <section class="page" id="p-gh" hidden>
+      <div class="sec"><h3>GitHub連携 <small>保存すると、リポジトリの cards.json が書き換わります</small></h3>
+        <div class="grid2">
+          <label class="f"><span>ユーザー名</span><input type="text" data-g="owner"></label>
+          <label class="f"><span>リポジトリ名</span><input type="text" data-g="repo"></label>
+          <label class="f"><span>ブランチ</span><input type="text" data-g="branch"></label>
+          <label class="f"><span>ファイルのパス</span><input type="text" data-g="path"></label>
+        </div>
+        <label class="f"><span>個人アクセストークン（Contents: Read and write）</span><input type="password" id="token" autocomplete="off"></label>
+        <label class="ck"><input type="checkbox" id="remember"> このブラウザに記憶する（共用のパソコンではオフ）</label>
+        <label class="f"><span>保存のメッセージ</span><input type="text" id="cmsg" placeholder="カードを更新"></label>
+        <div class="row"><button class="btn" id="ghTest">つながるか確認</button><button class="btn" id="ghLoad">GitHubから読み込む</button><button class="btn red" id="ghSave">GitHubへ保存</button></div>
+        <div class="log" id="ghLog"></div>
+      </div>
+      <div class="sec"><h3>ファイルで受け渡し</h3>
+        <div class="row"><button class="btn" id="exportBtn">cards.json を書き出す</button><button class="btn" id="importBtn">cards.json を読み込む</button><input type="file" id="fileIn" accept=".json,application/json" hidden></div>
+        <p class="hint">GitHub連携を使わないときは、書き出した cards.json をリポジトリに上書きでアップロードしてください。</p>
+      </div>
+      <div class="sec"><h3>パスワード変更</h3>
+        <div class="grid3"><input type="password" id="pwOld" placeholder="今のパスワード"><input type="password" id="pwNew" placeholder="新しいパスワード"><button class="btn" id="pwBtn">変更する</button></div>
+        <p class="hint" id="pwMsg">変更は「GitHubへ保存」したあとに有効になります。</p>
+      </div>
+      <div class="sec"><h3>下書き</h3>
+        <p class="hint">編集内容はこのブラウザに自動で下書き保存され、「ゲームで確認」で反映前の状態を遊べます。</p>
+        <div class="row"><button class="btn danger" id="dropDraft">下書きを捨てて公開中の内容に戻す</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<div id="toast"></div>
+<script>
+"use strict";
+(async function(){
+// ---- data/templates.js ----
+// 効果の「型」。編集画面では 型 + 数値 を選ぶだけで、ops(効果の部品)と説明文が作られる。
+// 新しい型を足すときは、ここに1つ追加するだけで編集画面の選択肢にも出る。
+
+// 文房具の必殺技
+const SKILL_TEMPLATES = {
+  mult:      { label: '強い攻撃',               unit: '倍', def: 1.5, ops: (v) => [{ op: 'damage', mult: v }], text: (v) => `${v}倍のダメージ` },
+  heal:      { label: '攻撃＋自分を回復',       unit: 'HP', def: 20, ops: (v) => [{ op: 'damage' }, { op: 'heal', target: 'self', amount: v }], text: (v) => `攻撃し、自分のHPを${v}回復` },
+  healAll:   { label: '攻撃＋味方全員を回復',   unit: 'HP', def: 10, ops: (v) => [{ op: 'damage' }, { op: 'heal', target: 'allyAll', amount: v }], text: (v) => `攻撃し、味方全員のHPを${v}回復` },
+  draw:      { label: '攻撃＋カードを引く',     unit: '枚', def: 1, ops: (v) => [{ op: 'damage' }, { op: 'draw', count: v }], text: (v) => `攻撃し、カードを${v}枚引く` },
+  splashAll: { label: '攻撃＋相手の机の上全員', unit: 'ダメージ', def: 10, ops: (v) => [{ op: 'damage' }, { op: 'splash', target: 'enemyBench', amount: v }], text: (v) => `攻撃し、相手の机の上全員に${v}` },
+  splashOne: { label: '攻撃＋相手の机の上1枚',  unit: 'ダメージ', def: 20, ops: (v) => [{ op: 'damage' }, { op: 'splash', target: 'enemyBenchOne', amount: v }], text: (v) => `攻撃し、相手の机の上1枚に${v}` },
+  wear:      { label: '攻撃＋相手の耐久度を削る', unit: '', def: 1, ops: (v) => [{ op: 'damage' }, { op: 'wear', target: 'enemyActive', amount: v }], text: (v) => `攻撃し、相手の耐久度を${v}減らす` },
+  stun:      { label: '相手を動けなくする',     unit: '倍', def: 0.5, ops: (v) => [{ op: 'damage', mult: v }, { op: 'stun', target: 'enemyActive' }], text: (v) => `${v}倍で攻撃し、相手は次の番に攻撃できない` },
+  atkUp:     { label: '攻撃＋自分の攻撃力アップ', unit: '', def: 10, ops: (v) => [{ op: 'damage' }, { op: 'mod', target: 'self', stat: 'atk', amount: v, turns: 2 }], text: (v) => `攻撃し、次の自分の番まで攻撃力+${v}` },
+  atkDown:   { label: '攻撃＋相手の攻撃力ダウン', unit: '', def: 10, ops: (v) => [{ op: 'damage' }, { op: 'mod', target: 'enemyActive', stat: 'atk', amount: -v, turns: 2 }], text: (v) => `攻撃し、相手の攻撃力を2ターン-${v}` },
+  guard:     { label: '攻撃＋守り',             unit: '', def: 20, ops: (v) => [{ op: 'damage' }, { op: 'mod', target: 'self', stat: 'guard', amount: v, turns: 1 }], text: (v) => `攻撃し、次の相手の番に受けるダメージ-${v}` },
+  repair:    { label: '攻撃＋自分の耐久度回復', unit: '', def: 1, ops: (v) => [{ op: 'damage' }, { op: 'repair', target: 'self', amount: v }], text: (v) => `攻撃し、自分の耐久度を${v}回復` },
+  dispel:    { label: '強化を消して攻撃',       unit: '倍', def: 1, ops: (v) => [{ op: 'dispel', target: 'enemyActive' }, { op: 'damage', mult: v }], text: (v) => v === 1 ? '攻撃し、相手の強化を消す' : `相手の強化を消し、${v}倍のダメージ` },
+  reckless:  { label: '捨て身（自分も10ダメージ）', unit: '倍', def: 2, ops: (v) => [{ op: 'damage', mult: v }, { op: 'selfDamage', amount: 10 }], text: (v) => `${v}倍のダメージ。自分も10ダメージ` },
+};
+
+// グッズ・サポートの効果
+const ITEM_TEMPLATES = {
+  repair:    { label: '味方1枚の耐久度回復', unit: '', def: 2, ops: (v) => [{ op: 'repair', target: 'chosen', amount: v }], text: (v) => `味方1枚の耐久度を${v}回復` },
+  heal:      { label: '味方1枚のHP回復',     unit: 'HP', def: 30, ops: (v) => [{ op: 'heal', target: 'chosen', amount: v }], text: (v) => `味方1枚のHPを${v}回復` },
+  atk:       { label: 'この番、手元の攻撃力アップ', unit: '', def: 20, ops: (v) => [{ op: 'mod', target: 'allyActive', stat: 'atk', amount: v, turns: 0 }], text: (v) => `この番、手元の攻撃力+${v}` },
+  guard:     { label: '次の相手の番、手元を守る', unit: '', def: 20, ops: (v) => [{ op: 'mod', target: 'allyActive', stat: 'guard', amount: v, turns: 1 }], text: (v) => `次の相手の番、手元が受けるダメージ-${v}` },
+  ink:       { label: 'インクを増やす',      unit: '', def: 2, ops: (v) => [{ op: 'ink', amount: v }], text: (v) => `インクを${v}増やす` },
+  draw:      { label: 'カードを引く',        unit: '枚', def: 2, ops: (v) => [{ op: 'draw', count: v }], text: (v) => `カードを${v}枚引く` },
+  tutor:     { label: '山札から文房具を手札へ', unit: '枚', def: 1, ops: (v) => [{ op: 'tutor', kind: 'stationery', count: v }], text: (v) => `山札から文房具を${v}枚手札に加える` },
+  atkAll:    { label: 'この番、味方全員の攻撃力アップ', unit: '', def: 10, ops: (v) => [{ op: 'mod', target: 'allyAll', stat: 'atk', amount: v, turns: 0 }], text: (v) => `この番、味方全員の攻撃力+${v}` },
+  healAll:   { label: '味方全員のHP回復',    unit: 'HP', def: 30, ops: (v) => [{ op: 'heal', target: 'allyAll', amount: v }], text: (v) => `味方全員のHPを${v}回復` },
+  repairAll: { label: '味方全員の耐久度回復', unit: '', def: 1, ops: (v) => [{ op: 'repair', target: 'allyAll', amount: v }], text: (v) => `味方全員の耐久度を${v}回復` },
+  hitActive: { label: '相手の手元にダメージ', unit: 'ダメージ', def: 20, ops: (v) => [{ op: 'splash', target: 'enemyActive', amount: v }], text: (v) => `相手の手元に${v}ダメージ` },
+};
+
+// 文房具の特性(なくてもよい)
+const TRAIT_TEMPLATES = {
+  turnHeal:   { label: '番のはじめにHP回復',     unit: 'HP', def: 10, on: 'turnStart', ops: (v) => [{ op: 'heal', target: 'self', amount: v }], text: (v) => `自分の番のはじめに、自分のHPを${v}回復` },
+  turnRepair: { label: '番のはじめに耐久度回復', unit: '', def: 1, on: 'turnStart', ops: (v) => [{ op: 'repair', target: 'self', amount: v }], text: (v) => `自分の番のはじめに、耐久度を${v}回復(最大値まで)` },
+  playDraw:   { label: '出したときカードを引く', unit: '枚', def: 1, on: 'play', ops: (v) => [{ op: 'draw', count: v }], text: (v) => `場に出たとき、カードを${v}枚引く` },
+  playInk:    { label: '出したときインクを増やす', unit: '', def: 1, on: 'play', ops: (v) => [{ op: 'ink', amount: v }], text: (v) => `場に出たとき、インクを${v}増やす` },
+};
+
+// 型と数値から、エンジンが使う形に組み立てる
+function buildSkill(name, durability, tpl, val) {
+  const t = SKILL_TEMPLATES[tpl];
+  return { name, durability, tpl, val, ops: t.ops(val), text: t.text(val) };
+}
+function buildTrait(name, tpl, val) {
+  const t = TRAIT_TEMPLATES[tpl];
+  return { name, tpl, val, on: t.on, ops: t.ops(val), text: t.text(val) };
+}
+function buildItem(card) {
+  const t = ITEM_TEMPLATES[card.tpl];
+  return { ...card, ops: t.ops(card.val), text: card.customText || t.text(card.val) };
+}
+// cards.json などから来たカードの ops / text を型から作り直す(型がないものはそのまま)
+function hydrateCard(c) {
+  const out = { ...c };
+  if (c.kind === 'stationery') {
+    if (c.skill?.tpl && SKILL_TEMPLATES[c.skill.tpl]) out.skill = { ...buildSkill(c.skill.name, c.skill.durability, c.skill.tpl, c.skill.val), text: c.skill.customText || SKILL_TEMPLATES[c.skill.tpl].text(c.skill.val), customText: c.skill.customText };
+    if (c.trait?.tpl && TRAIT_TEMPLATES[c.trait.tpl]) out.trait = buildTrait(c.trait.name, c.trait.tpl, c.trait.val);
+    if (out.trait && !out.trait.ops) delete out.trait;
+  } else if (c.tpl && ITEM_TEMPLATES[c.tpl]) {
+    Object.assign(out, buildItem(c));
+  }
+  return out;
+}
+
+// ---- data/master.js ----
+
+// マスターデータ: ゲームの数値とカードはすべてここで決める。
+// ロジック側(core/)には数値を書かない。バランス調整はこのファイルだけで行う。
+
+const RULES = {
+  deckSize: 20,
+  maxCopies: 3,            // 同じカード(cardId)の上限。レアリティ・キラ違いも同じカード
+  maxSuper: 4,             // スーパーグループの合計上限
+  minStationery: 8,
+  openingHand: 5,
+  benchSlots: 3,
+  inkStart: 0,             // 最初のターン開始時に+1されて1になる
+  inkMax: 6,
+  swapCost: 1,
+  winPoints: 4,
+  turnLimit: 40,           // 両者合わせたターン数
+  deckOutPenalty: 1,       // 山札が切れて引けないとき、相手に入る点
+  advantageMult: 2,
+  normalAttackDurability: 1,
+};
+
+// 円形4すくみ。beats = 有利な相手
+const ATTRIBUTES = {
+  cut:   { name: '切る', beats: 'stick', color: '#d9534f' },
+  stick: { name: '貼る', beats: 'erase', color: '#e6a23c' },
+  erase: { name: '消す', beats: 'write', color: '#5b9bd5' },
+  write: { name: '書く', beats: 'cut',   color: '#3c9d6b' },
+};
+
+// 性能グループ。同じグループのカードは基礎値が全員同じ
+const GROUPS = {
+  normal: { name: '通常',   cost: 2, hp: 60,  atk: 20, durability: 4, koPoints: 1 },
+  super:  { name: 'スーパー', cost: 4, hp: 100, atk: 30, durability: 5, koPoints: 2 },
+};
+
+// 8段階。tier が大きいほどデザインが豪華
+const RARITIES = {
+  N:   { group: 'normal', tier: 1, name: 'ノーマル' },
+  NR:  { group: 'normal', tier: 2, name: 'ノーマルレア' },
+  R:   { group: 'normal', tier: 3, name: 'レア' },
+  RR:  { group: 'normal', tier: 4, name: 'ダブルレア' },
+  AR:  { group: 'normal', tier: 5, name: 'アートレア' },
+  SR:  { group: 'super',  tier: 6, name: 'スーパーレア' },
+  SSR: { group: 'super',  tier: 7, name: 'スペシャルスーパーレア' },
+  ASR: { group: 'super',  tier: 8, name: 'アートスーパーレア' },
+};
+
+// カード(性能)。文房具の必殺技・特性、グッズ・サポートの効果は「型＋数値」で書く(data/templates.js)
+// image: 画像のパス(例 'images/pencil.png')。なければ組み込みの絵(art)を使う
+const S = (kind, group, attr, name, skill, trait) => ({ kind, group, attr, name, skill, ...(trait ? { trait } : {}) });
+const I = (kind, cost, name, tpl, val) => buildItem({ kind, cost, name, tpl, val });
+const CARDS = {
+  // ---- 書く ----
+  pencil:      S('stationery', 'normal', 'write', 'えんぴつ',     buildSkill('なぐり書き', 2, 'mult', 1.5)),
+  ballpen:     S('stationery', 'normal', 'write', 'ボールペン',   buildSkill('連続ノック', 2, 'atkUp', 10)),
+  fountainpen: S('stationery', 'normal', 'write', '万年筆',       buildSkill('インクのしずく', 2, 'heal', 20)),
+  colorpencil: S('stationery', 'normal', 'write', '色えんぴつ',   buildSkill('12色スケッチ', 2, 'draw', 1)),
+  // ---- 切る ----
+  scissors:    S('stationery', 'normal', 'cut', 'はさみ',         buildSkill('ちょきちょき', 2, 'mult', 1.5)),
+  cutter:      S('stationery', 'normal', 'cut', 'カッター',       buildSkill('刃をのばす', 2, 'splashAll', 10)),
+  paperknife:  S('stationery', 'normal', 'cut', 'ペーパーナイフ', buildSkill('封を切る', 2, 'wear', 1)),
+  punch:       S('stationery', 'normal', 'cut', '穴あけパンチ',   buildSkill('2つ穴', 2, 'splashOne', 20)),
+  // ---- 貼る ----
+  tape:        S('stationery', 'normal', 'stick', 'セロハンテープ',   buildSkill('ぐるぐる巻き', 2, 'stun', 0.5)),
+  gluestick:   S('stationery', 'normal', 'stick', 'スティックのり',   buildSkill('ぺたっと', 2, 'atkDown', 10)),
+  stapler:     S('stationery', 'normal', 'stick', 'ホチキス',         buildSkill('がっちり留め', 2, 'mult', 1.5)),
+  maskingtape: S('stationery', 'normal', 'stick', 'マスキングテープ', buildSkill('重ね貼り', 2, 'guard', 20)),
+  // ---- 消す ----
+  eraser:      S('stationery', 'normal', 'erase', '消しゴム',   buildSkill('ごしごし', 2, 'dispel', 1)),
+  whiteout:    S('stationery', 'normal', 'erase', '修正液',     buildSkill('白くぬる', 2, 'healAll', 10)),
+  sanderaser:  S('stationery', 'normal', 'erase', '砂消しゴム', buildSkill('強くこする', 2, 'reckless', 2)),
+  putty:       S('stationery', 'normal', 'erase', 'ねり消し',   buildSkill('形を変える', 2, 'repair', 1), buildTrait('まとまる', 'turnHeal', 10)),
+  // ---- スーパー ----
+  goldpen:        S('stationery', 'super', 'write', '金の万年筆',   buildSkill('黄金の署名', 3, 'mult', 2), buildTrait('名筆', 'playDraw', 1)),
+  guillotine:     S('stationery', 'super', 'cut',   '裁断機',       buildSkill('一刀両断', 3, 'splashAll', 20)),
+  ducttape:       S('stationery', 'super', 'stick', '布ガムテープ', buildSkill('梱包', 3, 'stun', 1)),
+  electriceraser: S('stationery', 'super', 'erase', '電動消しゴム', buildSkill('高速回転', 3, 'dispel', 2), buildTrait('充電式', 'turnRepair', 1)),
+  // ---- グッズ(何枚でも) ----
+  refill:      I('goods', 1, '替え芯', 'repair', 2),
+  bandage:     I('goods', 1, '付箋', 'heal', 30),
+  ruler:       I('goods', 1, '定規', 'atk', 20),
+  shitajiki:   I('goods', 1, '下じき', 'guard', 20),
+  cartridge:   I('goods', 1, 'インクカートリッジ', 'ink', 2),
+  // ---- サポート(1番に1枚) ----
+  teacher:     I('support', 2, '担任の先生', 'draw', 2),
+  shopkeeper:  I('support', 1, '文具店のおばあちゃん', 'tutor', 1),
+  examnight:   I('support', 2, 'テスト前夜', 'atkAll', 10),
+  nurse:       I('support', 2, '保健室の先生', 'healAll', 30),
+  afterschool: I('support', 2, '放課後の手入れ', 'repairAll', 1),
+};
+
+// プリント = 実際に集めるカード。同じ cardId でもレアリティ違い・絵違いがある
+// art はUIが絵を選ぶためのキー
+const PRINTS = [
+  // 通常グループ
+  ['pencil-N', 'pencil', 'N'], ['pencil-AR', 'pencil', 'AR'],
+  ['ballpen-N', 'ballpen', 'N'],
+  ['fountainpen-R', 'fountainpen', 'R'],
+  ['colorpencil-RR', 'colorpencil', 'RR'], ['colorpencil-AR', 'colorpencil', 'AR'],
+  ['scissors-N', 'scissors', 'N'], ['scissors-AR', 'scissors', 'AR'],
+  ['cutter-NR', 'cutter', 'NR'],
+  ['paperknife-R', 'paperknife', 'R'],
+  ['punch-RR', 'punch', 'RR'],
+  ['tape-N', 'tape', 'N'], ['tape-AR', 'tape', 'AR'],
+  ['gluestick-N', 'gluestick', 'N'],
+  ['stapler-NR', 'stapler', 'NR'],
+  ['maskingtape-R', 'maskingtape', 'R'],
+  ['eraser-N', 'eraser', 'N'], ['eraser-AR', 'eraser', 'AR'],
+  ['whiteout-NR', 'whiteout', 'NR'],
+  ['sanderaser-R', 'sanderaser', 'R'],
+  ['putty-RR', 'putty', 'RR'],
+  // スーパーグループ
+  ['goldpen-SR', 'goldpen', 'SR'], ['goldpen-SSR', 'goldpen', 'SSR'], ['goldpen-ASR', 'goldpen', 'ASR'],
+  ['guillotine-SR', 'guillotine', 'SR'], ['guillotine-SSR', 'guillotine', 'SSR'],
+  ['ducttape-SR', 'ducttape', 'SR'], ['ducttape-ASR', 'ducttape', 'ASR'],
+  ['electriceraser-SR', 'electriceraser', 'SR'], ['electriceraser-SSR', 'electriceraser', 'SSR'],
+  // グッズ・サポート(通常グループのレアリティのみ)
+  ['refill-N', 'refill', 'N'], ['bandage-N', 'bandage', 'N'], ['ruler-NR', 'ruler', 'NR'],
+  ['shitajiki-NR', 'shitajiki', 'NR'], ['cartridge-R', 'cartridge', 'R'],
+  ['teacher-NR', 'teacher', 'NR'], ['shopkeeper-R', 'shopkeeper', 'R'],
+  ['examnight-RR', 'examnight', 'RR'], ['nurse-R', 'nurse', 'R'], ['afterschool-RR', 'afterschool', 'RR'],
+].map(([id, cardId, rarity]) => ({ id, cardId, rarity }));  // image を足すとその版だけ別の絵になる
+
+// パック。mode: 'all' ならすべてのカード、'pick' なら pool に並べたプリントだけが出る
+// visible: false で文具店に出さない
+const RATES_BASIC = { N: 50, NR: 26, R: 14, RR: 6, AR: 2, SR: 1.6, SSR: 0.35, ASR: 0.05 };
+const RATES_RARE  = { N: 30, NR: 25, R: 20, RR: 12, AR: 5, SR: 6, SSR: 1.7, ASR: 0.3 };
+const KIND_W = { stationery: 7, goods: 2, support: 1 };
+const PACKS = {
+  basic: { name: '基本パック', desc: 'すべてのカードが出ます', color: '#2f8a57', price1: 2, price10: 20, rates: RATES_BASIC, guarantee10: 'R', kindWeights: KIND_W, mode: 'all', pool: [], visible: true },
+  rare:  { name: 'レアパック', desc: 'SR〜ASRが出やすい', color: '#5a3fa0', price1: 5, price10: 50, rates: RATES_RARE, guarantee10: 'RR', kindWeights: KIND_W, mode: 'all', pool: [], visible: true },
+  write: { name: '筆記用具パック', desc: '書く属性の文房具と、勉強の味方だけが出ます', color: '#2b4f8c', price1: 3, price10: 30, rates: RATES_BASIC, guarantee10: 'R', kindWeights: KIND_W, visible: true, mode: 'pick',
+    pool: ['pencil-N', 'pencil-AR', 'ballpen-N', 'fountainpen-R', 'colorpencil-RR', 'colorpencil-AR', 'goldpen-SR', 'goldpen-SSR', 'goldpen-ASR', 'refill-N', 'cartridge-R', 'teacher-NR', 'examnight-RR'] },
+};
+
+const CASES = {
+  case40: { name: '布のペンケース',     maxCost: 40, price: 0 },
+  case50: { name: '缶のペンケース',     maxCost: 50, price: 500 },
+  case60: { name: '多機能ペンケース',   maxCost: 60, price: 1500 },
+};
+
+const ECONOMY = {
+  goldPerPP: 10,
+  npcWin:  { easy: 30, normal: 50, hard: 80 },
+  npcLose: 5,
+  idlePerHour: 5, idleMaxHours: 12,
+  loginDaily: 30, loginWeeklyPP: 5,   // 7日目ごとにPP
+  kiraFee: [100, 300, 800],           // 段階1,2,3 にする手数料
+  exp: { win: 20, lose: 5, perLevel: 50 },
+  starterGold: 200,
+};
+
+// 最初にもらえるカード(全20枚、コスト合計40以内)
+const STARTER = [
+  'pencil-N', 'pencil-N', 'ballpen-N', 'ballpen-N',
+  'scissors-N', 'scissors-N', 'tape-N', 'tape-N',
+  'gluestick-N', 'eraser-N', 'eraser-N', 'cutter-NR',
+  'refill-N', 'refill-N', 'bandage-N', 'bandage-N',
+  'ruler-NR', 'shitajiki-NR', 'teacher-NR', 'teacher-NR',
+];
+
+// NPCの難易度。deckFrom: どのプリントからデッキを作るか
+const NPC = {
+  easy:   { name: 'となりの席の子', ai: 'easy',   superCount: 0 },
+  normal: { name: '学級委員',       ai: 'normal', superCount: 1 },
+  hard:   { name: '生徒会長',       ai: 'hard',   superCount: 3 },
+};
+
+// ---- core/rng.js ----
+// 乱数。種(seed)から同じ結果が再現できる。状態は数値1つなので保存・通信に載せられる
+function makeRng(seed) {
+  const r = { s: seed >>> 0 };
+  r.next = () => {
+    r.s = (r.s + 0x6D2B79F5) >>> 0;
+    let t = r.s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  r.int = (n) => Math.floor(r.next() * n);
+  r.pick = (arr) => arr[r.int(arr.length)];
+  r.shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) { const j = r.int(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  };
+  // 重み付き抽選 { key: weight }
+  r.weighted = (weights) => {
+    const entries = Object.entries(weights).filter(([, w]) => w > 0);
+    const total = entries.reduce((a, [, w]) => a + w, 0);
+    let x = r.next() * total;
+    for (const [k, w] of entries) { if ((x -= w) < 0) return k; }
+    return entries[entries.length - 1][0];
+  };
+  return r;
+}
+
+// ---- core/effects.js ----
+// 効果インタプリタ。カードの ops 配列を順に実行する。
+// 新しい効果を足すときは OPS に1つ関数を追加し、master.js のカードから { op: '名前', ... } で呼ぶ。
+//
+// op 一覧
+//   damage    { mult=1, flat=0 }          手元の相手に攻撃ダメージ(属性相性・強化・軽減が効く)
+//   splash    { target, amount }          相手の机の上へ固定ダメージ(target: enemyBench / enemyBenchOne)
+//   heal      { target, amount }          HP回復(最大HPまで)
+//   repair    { target, amount }          耐久度回復(最大値まで)
+//   wear      { target, amount }          耐久度を減らす
+//   mod       { target, stat, amount, turns }  stat: atk(攻撃力) / guard(受けるダメージ減)
+//                                         turns 0=この番だけ 1=次の相手の番まで 2=次の自分の番まで
+//   stun      { target }                  次の番に攻撃できない
+//   dispel    { target }                  プラスの強化を消す
+//   selfDamage{ amount }                  使った文房具自身にダメージ
+//   draw      { count }                   カードを引く
+//   tutor     { kind, count }             山札から指定種類を手札へ
+//   ink       { amount }                  インクを増やす(上限を超えてもよい)
+//
+// target 一覧
+//   self / chosen(行動で選んだ味方、なければ手元) / allyActive / allyAll / allyBench
+//   enemyActive / enemyBench / enemyBenchOne(乱数で1枚) / enemyAll
+
+function resolveTargets(ctx, target) {
+  const { state, p } = ctx;
+  const me = state.players[p], op = state.players[1 - p];
+  const alive = (u) => u && u.hp > 0;
+  switch (target) {
+    case 'self': return [ctx.source].filter(alive);
+    case 'chosen': {
+      const all = [me.active, ...me.bench].filter(alive);
+      const u = all.find((x) => x.uid === ctx.action?.target);
+      return [u || me.active].filter(alive);
+    }
+    case 'allyActive': return [me.active].filter(alive);
+    case 'allyAll': return [me.active, ...me.bench].filter(alive);
+    case 'allyBench': return me.bench.filter(alive);
+    case 'enemyActive': return [op.active].filter(alive);
+    case 'enemyBench': return op.bench.filter(alive);
+    case 'enemyBenchOne': { const b = op.bench.filter(alive); return b.length ? [ctx.rng.pick(b)] : []; }
+    case 'enemyAll': return [op.active, ...op.bench].filter(alive);
+    default: throw new Error('unknown target ' + target);
+  }
+}
+
+function modSum(unit, stat) {
+  return unit.mods.filter((m) => m.stat === stat).reduce((a, m) => a + m.amount, 0);
+}
+
+const OPS = {
+  damage(ctx, e) {
+    const { state, M, p, source } = ctx;
+    const target = state.players[1 - p].active;
+    if (!source || !target || target.hp <= 0) return;
+    const sCard = M.CARDS[source.cardId], tCard = M.CARDS[target.cardId];
+    const atk = Math.max(0, M.GROUPS[sCard.group].atk + modSum(source, 'atk'));
+    const adv = M.ATTRIBUTES[sCard.attr].beats === tCard.attr;
+    let dmg = Math.floor(atk * (e.mult ?? 1)) * (adv ? M.RULES.advantageMult : 1) + (e.flat ?? 0);
+    dmg = Math.max(0, dmg - Math.max(0, modSum(target, 'guard')));
+    target.hp -= dmg;
+    ctx.log({ t: 'damage', from: source.uid, to: target.uid, amount: dmg, advantage: adv });
+  },
+  splash(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      u.hp -= e.amount;
+      ctx.log({ t: 'damage', from: ctx.source?.uid, to: u.uid, amount: e.amount, advantage: false });
+    }
+  },
+  heal(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      const before = u.hp; u.hp = Math.min(u.maxHp, u.hp + e.amount);
+      ctx.log({ t: 'heal', to: u.uid, amount: u.hp - before });
+    }
+  },
+  repair(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      const before = u.dur; u.dur = Math.min(u.maxDur, u.dur + e.amount);
+      ctx.log({ t: 'repair', to: u.uid, amount: u.dur - before });
+    }
+  },
+  wear(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      u.dur = Math.max(0, u.dur - e.amount);
+      ctx.log({ t: 'wear', to: u.uid, amount: e.amount });
+    }
+  },
+  mod(ctx, e) {
+    // expires: このターン番号の終わりに消える
+    const expires = ctx.state.turn + (e.turns ?? 0);
+    for (const u of resolveTargets(ctx, e.target)) {
+      u.mods.push({ stat: e.stat, amount: e.amount, expires });
+      ctx.log({ t: 'mod', to: u.uid, stat: e.stat, amount: e.amount });
+    }
+  },
+  stun(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      u.stunUntil = ctx.state.turn + 1;
+      ctx.log({ t: 'stun', to: u.uid });
+    }
+  },
+  dispel(ctx, e) {
+    for (const u of resolveTargets(ctx, e.target)) {
+      u.mods = u.mods.filter((m) => m.amount < 0);
+      ctx.log({ t: 'dispel', to: u.uid });
+    }
+  },
+  selfDamage(ctx, e) {
+    if (!ctx.source) return;
+    ctx.source.hp -= e.amount;
+    ctx.log({ t: 'damage', from: ctx.source.uid, to: ctx.source.uid, amount: e.amount, advantage: false });
+  },
+  draw(ctx, e) {
+    for (let i = 0; i < e.count; i++) ctx.drawCard(ctx.p);
+  },
+  tutor(ctx, e) {
+    const me = ctx.state.players[ctx.p];
+    for (let i = 0; i < e.count; i++) {
+      const idx = me.deck.findIndex((c) => ctx.M.CARDS[c.cardId].kind === e.kind);
+      if (idx < 0) break;
+      const [c] = me.deck.splice(idx, 1);
+      me.hand.push(c);
+      ctx.rng.shuffle(me.deck);
+      ctx.log({ t: 'tutor', player: ctx.p, uid: c.uid });
+    }
+  },
+  ink(ctx, e) {
+    ctx.state.players[ctx.p].ink += e.amount;
+    ctx.log({ t: 'ink', player: ctx.p, amount: e.amount });
+  },
+};
+
+function runOps(ctx, ops) {
+  for (const e of ops) {
+    const fn = OPS[e.op];
+    if (!fn) throw new Error('unknown op ' + e.op);
+    fn(ctx, e);
+  }
+}
+
+// ---- core/battle.js ----
+// バトルエンジン。画面に依存しない純粋なロジック。
+// state はJSONにそのまま変換できる(保存・オンライン対戦の送受信に使える)。
+//
+// 使い方
+//   const eng = createEngine(M);
+//   const st = eng.createBattle({ decks: [printIds0, printIds1], names: ['A', 'B'], seed: 1 });
+//   eng.legalActions(st)          -> 今できる行動の一覧
+//   eng.step(st, action)          -> { ok, error?, events } (st をその場で更新)
+//
+// 行動(action)
+//   setup   { player, active: 手札番号, bench: [手札番号...] }  試合前の配置
+//   play    { hand }                文房具を机の上に出す
+//   goods   { hand, target? }       グッズを使う(target: 味方のuid)
+//   support { hand, target? }       サポートを使う(1番に1枚)
+//   swap    { bench }               手元と机の上を入れ替える
+//   attack  { move: 'normal'|'skill' }  攻撃して番を終える
+//   end     {}                      攻撃せずに番を終える
+//   promote { player, bench }       手元が空いたとき机の上から出す
+
+
+
+function createEngine(M) {
+  const card = (id) => M.CARDS[id];
+  const printById = Object.fromEntries(M.PRINTS.map((p) => [p.id, p]));
+
+  function withRng(state, fn) {
+    const rng = makeRng(0); rng.s = state.rngState;
+    const out = fn(rng);
+    state.rngState = rng.s;
+    return out;
+  }
+
+  function makeUnit(c, state) {
+    const g = M.GROUPS[card(c.cardId).group];
+    return { uid: c.uid, printId: c.printId, cardId: c.cardId, hp: g.hp, maxHp: g.hp, dur: g.durability, maxDur: g.durability,
+      mods: [], stunUntil: -1, enteredTurn: state.turn };
+  }
+
+  function createBattle({ decks, names = ['プレイヤー1', 'プレイヤー2'], seed = Date.now() }) {
+    const state = { rngState: seed >>> 0, turn: 0, current: 0, first: 0, phase: 'setup', setupDone: [false, false],
+      pending: [], winner: null, reason: null, uidSeq: 0, log: [], players: [] };
+    withRng(state, (rng) => {
+      for (let p = 0; p < 2; p++) {
+        const deck = decks[p].map((printId) => {
+          const pr = printById[printId];
+          if (!pr) throw new Error('unknown print ' + printId);
+          return { uid: 'c' + (++state.uidSeq), printId, cardId: pr.cardId };
+        });
+        state.players.push({ name: names[p], deck: rng.shuffle(deck), hand: [], trash: [], active: null, bench: [],
+          ink: 0, inkMax: M.RULES.inkStart, points: 0, supportUsed: false, swapUsed: false, mulligans: 0, ownTurns: 0 });
+      }
+      // 初期手札。文房具がなければ引き直し
+      for (const pl of state.players) {
+        for (;;) {
+          pl.hand = pl.deck.splice(0, M.RULES.openingHand);
+          if (pl.hand.some((c) => card(c.cardId).kind === 'stationery')) break;
+          pl.deck.push(...pl.hand); rng.shuffle(pl.deck); pl.mulligans++;
+        }
+      }
+      // 相手の引き直し回数だけ追加で引く
+      const extra = [state.players[1].mulligans, state.players[0].mulligans];
+      extra.forEach((n, p) => { for (let i = 0; i < n; i++) drawCard(state, p, true); });
+    });
+    log(state, { t: 'start', mulligans: state.players.map((p) => p.mulligans) });
+    return state;
+  }
+
+  function log(state, ev) { state.log.push({ turn: state.turn, ...ev }); }
+
+  function drawCard(state, p, silent = false) {
+    const pl = state.players[p];
+    if (!pl.deck.length) return false;
+    const c = pl.deck.shift(); pl.hand.push(c);
+    if (!silent) log(state, { t: 'draw', player: p, uid: c.uid });
+    return true;
+  }
+
+  function finish(state, winner, reason) {
+    if (state.phase === 'over') return;
+    state.phase = 'over'; state.winner = winner; state.reason = reason;
+    log(state, { t: 'over', winner, reason });
+  }
+
+  function ctxFor(state, p, source, action, rng) {
+    return { state, M, p, source, action, rng, log: (ev) => log(state, ev), drawCard: (pp) => drawCard(state, pp) };
+  }
+
+  // HP0の文房具を片付け、点数・交代・勝敗を処理
+  function cleanup(state) {
+    for (let p = 0; p < 2; p++) {
+      const pl = state.players[p], foe = state.players[1 - p];
+      const dead = [pl.active, ...pl.bench].filter((u) => u && u.hp <= 0);
+      for (const u of dead) {
+        foe.points += M.GROUPS[card(u.cardId).group].koPoints;
+        log(state, { t: 'ko', player: p, uid: u.uid, points: foe.points });
+        toTrash(pl, u);
+      }
+    }
+    for (let p = 0; p < 2; p++) {
+      if (state.players[p].points >= M.RULES.winPoints) return finish(state, p, 'points');
+    }
+    checkActive(state);
+  }
+
+  function toTrash(pl, u) {
+    if (pl.active === u) pl.active = null;
+    pl.bench = pl.bench.filter((b) => b !== u);
+    pl.trash.push({ uid: u.uid, printId: u.printId, cardId: u.cardId });
+  }
+
+  function checkActive(state) {
+    for (let p = 0; p < 2; p++) {
+      const pl = state.players[p];
+      if (pl.active) continue;
+      if (!pl.bench.length) return finish(state, 1 - p, 'noStationery');
+      if (!state.pending.some((x) => x.player === p)) state.pending.push({ type: 'promote', player: p });
+    }
+  }
+
+  function startTurn(state, p) {
+    state.turn++; state.current = p;
+    const pl = state.players[p];
+    pl.ownTurns++; pl.supportUsed = false; pl.swapUsed = false;
+    pl.inkMax = Math.min(M.RULES.inkMax, pl.inkMax + 1); pl.ink = pl.inkMax;
+    log(state, { t: 'turnStart', player: p, ink: pl.ink });
+    const firstTurnOfFirst = p === state.first && pl.ownTurns === 1;
+    // 山札切れ: 引けない代わりに相手に1点(試合が長引かないように)
+    if (!firstTurnOfFirst && !drawCard(state, p)) {
+      state.players[1 - p].points += M.RULES.deckOutPenalty;
+      log(state, { t: 'deckOut', player: p, points: state.players[1 - p].points });
+      if (state.players[1 - p].points >= M.RULES.winPoints) return finish(state, 1 - p, 'points');
+    }
+    // 特性: 番のはじめ
+    withRng(state, (rng) => {
+      for (const u of [pl.active, ...pl.bench]) {
+        const tr = u && card(u.cardId).trait;
+        if (tr?.on === 'turnStart') runOps(ctxFor(state, p, u, null, rng), tr.ops);
+      }
+    });
+    cleanup(state);
+    if (state.phase !== 'over') state.phase = state.pending.length ? 'promote' : 'main';
+  }
+
+  function endTurn(state) {
+    const t = state.turn;
+    for (const pl of state.players) for (const u of [pl.active, ...pl.bench]) if (u) u.mods = u.mods.filter((m) => m.expires > t);
+    log(state, { t: 'turnEnd', player: state.current });
+    if (state.turn >= M.RULES.turnLimit) {
+      const [a, b] = state.players.map((x) => x.points);
+      return finish(state, a === b ? 'draw' : a > b ? 0 : 1, 'turnLimit');
+    }
+    startTurn(state, 1 - state.current);
+  }
+
+  function canAttack(state, u, move) {
+    if (!u) return false;
+    const pl = state.players[state.current];
+    if (state.current === state.first && pl.ownTurns === 1) return false;
+    if (u.stunUntil >= state.turn) return false;
+    const need = move === 'skill' ? card(u.cardId).skill.durability : M.RULES.normalAttackDurability;
+    return u.dur >= need;
+  }
+
+  function cardCost(c) {
+    const d = card(c.cardId);
+    return d.kind === 'stationery' ? M.GROUPS[d.group].cost : d.cost;
+  }
+
+  function legalActions(state) {
+    if (state.phase === 'over') return [];
+    if (state.phase === 'setup') return []; // setup は UI/AI が組み立てる
+    if (state.phase === 'promote') {
+      const pd = state.pending[0];
+      return state.players[pd.player].bench.map((_, i) => ({ type: 'promote', player: pd.player, bench: i }));
+    }
+    const p = state.current, pl = state.players[p], out = [];
+    pl.hand.forEach((c, i) => {
+      const d = card(c.cardId), cost = cardCost(c);
+      if (cost > pl.ink) return;
+      if (d.kind === 'stationery' && pl.bench.length < M.RULES.benchSlots) out.push({ type: 'play', hand: i });
+      if (d.kind === 'goods') out.push({ type: 'goods', hand: i });
+      if (d.kind === 'support' && !pl.supportUsed) out.push({ type: 'support', hand: i });
+    });
+    if (!pl.swapUsed && pl.ink >= M.RULES.swapCost) pl.bench.forEach((_, i) => out.push({ type: 'swap', bench: i }));
+    for (const move of ['normal', 'skill']) if (canAttack(state, pl.active, move)) out.push({ type: 'attack', move });
+    out.push({ type: 'end' });
+    return out;
+  }
+
+  function step(state, a) {
+    const start = state.log.length;
+    const err = (e) => ({ ok: false, error: e, events: [] });
+    if (state.phase === 'over') return err('over');
+
+    if (a.type === 'setup') {
+      if (state.phase !== 'setup' || state.setupDone[a.player]) return err('not setup');
+      const pl = state.players[a.player];
+      const idx = [a.active, ...(a.bench || [])];
+      if (new Set(idx).size !== idx.length || (a.bench || []).length > M.RULES.benchSlots) return err('bad setup');
+      const picked = idx.map((i) => pl.hand[i]);
+      if (picked.some((c) => !c || card(c.cardId).kind !== 'stationery')) return err('not stationery');
+      pl.hand = pl.hand.filter((_, i) => !idx.includes(i));
+      [pl.active, ...pl.bench] = picked.map((c) => makeUnit(c, state));
+      state.setupDone[a.player] = true;
+      if (state.setupDone.every(Boolean)) {
+        state.first = withRng(state, (rng) => rng.int(2));
+        log(state, { t: 'reveal', first: state.first });
+        startTurn(state, state.first);
+      }
+      return { ok: true, events: state.log.slice(start) };
+    }
+
+    if (state.phase === 'promote') {
+      const pd = state.pending[0];
+      if (a.type !== 'promote' || a.player !== pd.player) return err('must promote');
+      const pl = state.players[pd.player];
+      const u = pl.bench[a.bench];
+      if (!u) return err('bad bench');
+      pl.bench.splice(a.bench, 1); pl.active = u;
+      state.pending.shift();
+      log(state, { t: 'promote', player: pd.player, uid: u.uid });
+      if (!state.pending.length) {
+        state.phase = 'main';
+        if (state.endAfterPromote) { state.endAfterPromote = false; endTurn(state); }
+      }
+      return { ok: true, events: state.log.slice(start) };
+    }
+
+    if (state.phase !== 'main') return err('bad phase');
+    const p = state.current, pl = state.players[p];
+    const legal = legalActions(state).some((x) => x.type === a.type && (x.hand === undefined || x.hand === a.hand)
+      && (x.bench === undefined || x.bench === a.bench) && (x.move === undefined || x.move === a.move));
+    if (!legal) return err('illegal');
+
+    withRng(state, (rng) => {
+      switch (a.type) {
+        case 'play': {
+          const [c] = pl.hand.splice(a.hand, 1); pl.ink -= cardCost(c);
+          const u = makeUnit(c, state); pl.bench.push(u);
+          log(state, { t: 'play', player: p, uid: u.uid });
+          const tr = card(c.cardId).trait;
+          if (tr?.on === 'play') runOps(ctxFor(state, p, u, a, rng), tr.ops);
+          break;
+        }
+        case 'goods': case 'support': {
+          const [c] = pl.hand.splice(a.hand, 1); pl.ink -= cardCost(c);
+          if (a.type === 'support') pl.supportUsed = true;
+          log(state, { t: a.type, player: p, uid: c.uid, cardId: c.cardId });
+          runOps(ctxFor(state, p, null, a, rng), card(c.cardId).ops);
+          pl.trash.push(c);
+          break;
+        }
+        case 'swap': {
+          pl.ink -= M.RULES.swapCost; pl.swapUsed = true;
+          const u = pl.bench[a.bench]; pl.bench[a.bench] = pl.active; pl.active = u;
+          log(state, { t: 'swap', player: p, uid: u.uid });
+          break;
+        }
+        case 'attack': {
+          const u = pl.active, d = card(u.cardId);
+          const cost = a.move === 'skill' ? d.skill.durability : M.RULES.normalAttackDurability;
+          u.dur -= cost;
+          log(state, { t: 'attack', player: p, uid: u.uid, move: a.move, name: a.move === 'skill' ? d.skill.name : '通常攻撃' });
+          runOps(ctxFor(state, p, u, a, rng), a.move === 'skill' ? d.skill.ops : [{ op: 'damage' }]);
+          break;
+        }
+      }
+    });
+
+    cleanup(state);
+    if (state.phase === 'over') return { ok: true, events: state.log.slice(start) };
+    // 耐久度0の手元は使い切り(相手に点は入らない)
+    if (a.type === 'attack' && pl.active && pl.active.dur <= 0) {
+      log(state, { t: 'usedUp', player: p, uid: pl.active.uid });
+      toTrash(pl, pl.active);
+      checkActive(state);
+      if (state.phase === 'over') return { ok: true, events: state.log.slice(start) };
+    }
+    const ends = a.type === 'attack' || a.type === 'end';
+    if (state.pending.length) { state.phase = 'promote'; state.endAfterPromote = state.endAfterPromote || ends; }
+    else if (ends) endTurn(state);
+    return { ok: true, events: state.log.slice(start) };
+  }
+
+  // 表示用: 攻撃のダメージ予測
+  function previewDamage(state, move) {
+    const p = state.current, u = state.players[p].active, t = state.players[1 - p].active;
+    if (!u || !t) return 0;
+    const d = card(u.cardId), e = (move === 'skill' ? d.skill.ops : [{ op: 'damage' }]).find((x) => x.op === 'damage');
+    if (!e) return 0;
+    const atk = Math.max(0, M.GROUPS[d.group].atk + modSum(u, 'atk'));
+    const adv = M.ATTRIBUTES[d.attr].beats === card(t.cardId).attr;
+    return Math.max(0, Math.floor(atk * (e.mult ?? 1)) * (adv ? M.RULES.advantageMult : 1) + (e.flat ?? 0) - Math.max(0, modSum(t, 'guard')));
+  }
+
+  return { createBattle, legalActions, step, previewDamage, cardCost, canAttack };
+}
+
+// ---- core/ai.js ----
+// NPCの思考。難易度 easy / normal / hard
+// どれも legalActions の中から1つ選ぶだけなので、ルールを破ることはない。
+
+function createAI(M, engine) {
+  const card = (id) => M.CARDS[id];
+  const beats = (a, b) => M.ATTRIBUTES[a].beats === b;
+
+  // 試合前の配置: 有利そうな文房具を手元に、残りを机の上に
+  function chooseSetup(state, p) {
+    const hand = state.players[p].hand;
+    const st = hand.map((c, i) => ({ c, i })).filter((x) => card(x.c.cardId).kind === 'stationery');
+    st.sort((a, b) => (card(b.c.cardId).group === 'super') - (card(a.c.cardId).group === 'super'));
+    return { type: 'setup', player: p, active: st[0].i, bench: st.slice(1, 1 + M.RULES.benchSlots).map((x) => x.i) };
+  }
+
+  function score(state, p, a, level) {
+    const pl = state.players[p], foe = state.players[1 - p];
+    const me = pl.active, them = foe.active;
+    const c = a.hand !== undefined ? pl.hand[a.hand] : null;
+    const d = c && card(c.cardId);
+    switch (a.type) {
+      case 'play': return 50 + (them && beats(d.attr, card(them.cardId).attr) ? 10 : 0) + (d.group === 'super' ? 5 : 0);
+      case 'swap': {
+        const u = pl.bench[a.bench];
+        if (!them || !me) return -1;
+        const now = beats(card(me.cardId).attr, card(them.cardId).attr) ? 1 : 0;
+        const nxt = beats(card(u.cardId).attr, card(them.cardId).attr) ? 1 : 0;
+        const danger = beats(card(them.cardId).attr, card(me.cardId).attr) && me.hp <= 40 ? 1 : 0;
+        return level === 'easy' ? -1 : (nxt - now) * 40 + danger * 30 + (me.dur <= 1 ? 20 : 0) - 15;
+      }
+      case 'goods': case 'support': {
+        const ops = d.ops;
+        let s = 10;
+        for (const e of ops) {
+          if (e.op === 'repair') s += me && me.dur <= 2 ? 40 : -20;
+          if (e.op === 'heal') s += [me, ...pl.bench].some((u) => u && u.maxHp - u.hp >= 30) ? 40 : -20;
+          if (e.op === 'mod' && e.stat === 'atk') s += engine.canAttack(state, me, 'normal') ? 35 : -30;
+          if (e.op === 'mod' && e.stat === 'guard') s += 15;
+          if (e.op === 'draw' || e.op === 'tutor') s += pl.hand.length <= 4 ? 45 : 20;
+          if (e.op === 'ink') s += pl.hand.some((h) => h !== c && engine.cardCost(h) > pl.ink - 1) ? 30 : -20;
+        }
+        return s;
+      }
+      case 'attack': {
+        // 攻撃は最後に。倒せるなら強い方を、そうでなければ耐久度を節約
+        const dmg = engine.previewDamage(state, a.move);
+        const kills = them && dmg >= them.hp;
+        let s = 5 + dmg / 10 + (kills ? 20 : 0);
+        if (a.move === 'skill') s += level === 'hard' ? (kills || me.dur > 3 ? 3 : -2) : 1;
+        return s;
+      }
+      case 'end': return 0;
+      default: return 0;
+    }
+  }
+
+  function chooseAction(state, level = 'normal', seed = 1) {
+    if (state.phase === 'setup') {
+      const p = state.setupDone[0] ? 1 : 0;
+      return chooseSetup(state, p);
+    }
+    const acts = engine.legalActions(state);
+    if (!acts.length) return null;
+    if (state.phase === 'promote') {
+      const pd = state.pending[0], pl = state.players[pd.player], them = state.players[1 - pd.player].active;
+      let best = acts[0], bs = -1e9;
+      for (const a of acts) {
+        const u = pl.bench[a.bench];
+        const s = u.hp + (them && beats(card(u.cardId).attr, card(them.cardId).attr) ? 50 : 0) - (them && beats(card(them.cardId).attr, card(u.cardId).attr) ? 30 : 0);
+        if (s > bs) { bs = s; best = a; }
+      }
+      return best;
+    }
+    const rng = makeRng(seed + state.log.length);
+    if (level === 'easy' && rng.next() < 0.35) {
+      const atk = acts.filter((a) => a.type === 'attack');
+      return atk.length ? rng.pick(atk) : rng.pick(acts);
+    }
+    let best = acts[0], bs = -1e9;
+    for (const a of acts) {
+      const s = score(state, state.current, a, level) + rng.next() * 0.5;
+      if (s > bs) { bs = s; best = a; }
+    }
+    return best;
+  }
+
+  return { chooseAction, chooseSetup };
+}
+
+// ---- core/gacha.js ----
+// ガチャ(パック開封)。料金の支払いは player.js が行い、ここは抽選だけを担当する
+// パックの pool が空ならすべてのプリントから、そうでなければ pool の中から出る
+// mode: 'pick' なら pool の中だけ。mode がない古いデータは pool が空でなければ pick とみなす
+const isPick = (pack) => pack.mode ? pack.mode === 'pick' : !!(pack.pool && pack.pool.length);
+function createGacha(M) {
+  const tier = (r) => M.RARITIES[r].tier;
+  const cache = {};
+  function poolOf(packId) {
+    if (cache[packId]) return cache[packId];
+    const pack = M.PACKS[packId];
+    const ids = isPick(pack) ? new Set(pack.pool || []) : null;
+    const byRarity = {};
+    for (const pr of M.PRINTS) if ((!ids || ids.has(pr.id)) && M.CARDS[pr.cardId]) (byRarity[pr.rarity] ||= []).push(pr);
+    return (cache[packId] = byRarity);
+  }
+
+  function pickPrint(packId, rarity, rng) {
+    const pack = M.PACKS[packId], pool = poolOf(packId)[rarity] || [];
+    const kinds = {};
+    for (const pr of pool) { const k = M.CARDS[pr.cardId].kind; kinds[k] = pack.kindWeights?.[k] ?? 1; }
+    if (Object.values(kinds).every((w) => !w)) for (const k in kinds) kinds[k] = 1;
+    const kind = rng.weighted(kinds);
+    return rng.pick(pool.filter((pr) => M.CARDS[pr.cardId].kind === kind));
+  }
+
+  // 排出率から、そのパックにプリントが1枚もないレアリティを除く
+  function ratesOf(packId, minTier = 0) {
+    const pack = M.PACKS[packId], byR = poolOf(packId), out = {};
+    for (const [r, w] of Object.entries(pack.rates)) if (byR[r]?.length && tier(r) >= minTier && w > 0) out[r] = w;
+    return out;
+  }
+
+  // count = 1 か 10。返り値はプリントの配列
+  function open(packId, count, rng) {
+    const pack = M.PACKS[packId];
+    if (!pack) throw new Error('unknown pack ' + packId);
+    const rates = ratesOf(packId);
+    if (!Object.keys(rates).length) throw new Error('empty pack ' + packId);
+    const res = [];
+    for (let i = 0; i < count; i++) res.push(pickPrint(packId, rng.weighted(rates), rng));
+    if (count === 10 && pack.guarantee10) {
+      const need = tier(pack.guarantee10), gr = ratesOf(packId, need);
+      if (Object.keys(gr).length && !res.some((pr) => tier(pr.rarity) >= need)) res[9] = pickPrint(packId, rng.weighted(gr), rng);
+    }
+    return res;
+  }
+
+  // パックに入っているカードの一覧(文具店の「中身を見る」用)
+  function contents(packId) { return Object.values(poolOf(packId)).flat(); }
+
+  return { open, ratesOf, contents };
+}
+
+// ---- core/player.js ----
+// プレイヤーの所持品と通貨。セーブデータはJSONで、localStorage や将来のサーバーにそのまま保存できる。
+// どの関数も { ok, error?, ... } を返し、失敗したときは save を変えない。
+
+function createPlayerLogic(M) {
+  const gacha = createGacha(M);
+  const printById = Object.fromEntries(M.PRINTS.map((p) => [p.id, p]));
+  const fail = (error) => ({ ok: false, error });
+
+  function newSave(name, now = Date.now()) {
+    const save = { version: 1, name, gold: M.ECONOMY.starterGold, pp: 0, exp: 0, level: 1,
+      collection: {}, cases: ['case40'], decks: [{ name: 'はじめてのペンケース', caseId: 'case40', cards: [...M.STARTER] }],
+      activeDeck: 0, lastIdleClaim: now, login: { lastDay: null, streak: 0 } };
+    for (const id of M.STARTER) addPrint(save, id);
+    return save;
+  }
+
+  function addPrint(save, printId) {
+    const e = (save.collection[printId] ||= { count: 0, kira: 0 });
+    e.count++;
+  }
+
+  // ---- 通貨 ----
+  function exchange(save, pp) {
+    const cost = pp * M.ECONOMY.goldPerPP;
+    if (!(pp > 0) || save.gold < cost) return fail('gold');
+    save.gold -= cost; save.pp += pp;
+    return { ok: true };
+  }
+
+  function buyPack(save, packId, count, rng) {
+    const pack = M.PACKS[packId];
+    if (!pack || pack.visible === false || (count !== 1 && count !== 10)) return fail('pack');
+    const price = count === 1 ? pack.price1 : pack.price10;
+    if (save.pp < price) return fail('pp');
+    save.pp -= price;
+    const prints = gacha.open(packId, count, rng);
+    const isNew = prints.map((pr) => !save.collection[pr.id]);
+    prints.forEach((pr) => addPrint(save, pr.id));
+    return { ok: true, prints, isNew };
+  }
+
+  function claimIdle(save, now = Date.now()) {
+    const hours = Math.min(M.ECONOMY.idleMaxHours, Math.floor((now - save.lastIdleClaim) / 3600000));
+    if (hours <= 0) return fail('nothing');
+    const g = hours * M.ECONOMY.idlePerHour;
+    save.gold += g;
+    // 上限まで溜まっていた場合は端数を捨てる。そうでなければ端数の分を残す
+    save.lastIdleClaim = hours >= M.ECONOMY.idleMaxHours ? now : save.lastIdleClaim + hours * 3600000;
+    return { ok: true, gold: g };
+  }
+
+  // day は 'YYYY-MM-DD'(利用者の地域の日付)
+  function claimLogin(save, day) {
+    if (save.login.lastDay === day) return fail('already');
+    const prev = save.login.lastDay && new Date(save.login.lastDay + 'T00:00:00Z');
+    const cur = new Date(day + 'T00:00:00Z');
+    const consecutive = prev && (cur - prev) === 86400000;
+    save.login.streak = consecutive ? save.login.streak + 1 : 1;
+    save.login.lastDay = day;
+    save.gold += M.ECONOMY.loginDaily;
+    let pp = 0;
+    if (save.login.streak % 7 === 0) { pp = M.ECONOMY.loginWeeklyPP; save.pp += pp; }
+    return { ok: true, gold: M.ECONOMY.loginDaily, pp, streak: save.login.streak };
+  }
+
+  function battleReward(save, difficulty, won) {
+    const gold = won ? M.ECONOMY.npcWin[difficulty] : M.ECONOMY.npcLose;
+    save.gold += gold;
+    save.exp += won ? M.ECONOMY.exp.win : M.ECONOMY.exp.lose;
+    let leveled = 0;
+    while (save.exp >= save.level * M.ECONOMY.exp.perLevel) { save.exp -= save.level * M.ECONOMY.exp.perLevel; save.level++; leveled++; }
+    return { ok: true, gold, leveled };
+  }
+
+  // ---- キラキラ加工: 同じプリント2枚を1枚にし、段階を1上げる ----
+  function kiraMerge(save, printId) {
+    const e = save.collection[printId];
+    const lv = e?.kira ?? 0;
+    if (!e || e.count < 2) return fail('need2');
+    if (lv >= M.ECONOMY.kiraFee.length) return fail('max');
+    const fee = M.ECONOMY.kiraFee[lv];
+    if (save.gold < fee) return fail('gold');
+    // デッキで使っている枚数を下回らないようにする
+    const used = Math.max(0, ...save.decks.map((d) => d.cards.filter((x) => x === printId).length));
+    if (e.count - 1 < used) return fail('inDeck');
+    save.gold -= fee; e.count--; e.kira = lv + 1;
+    return { ok: true, kira: e.kira };
+  }
+
+  function buyCase(save, caseId) {
+    const c = M.CASES[caseId];
+    if (!c || save.cases.includes(caseId)) return fail('case');
+    if (save.gold < c.price) return fail('gold');
+    save.gold -= c.price; save.cases.push(caseId);
+    return { ok: true };
+  }
+
+  // ---- デッキの検査 ----
+  function deckCost(cards) {
+    return cards.reduce((a, id) => {
+      const d = M.CARDS[printById[id].cardId];
+      return a + (d.kind === 'stationery' ? M.GROUPS[d.group].cost : d.cost);
+    }, 0);
+  }
+
+  function validateDeck(save, deck) {
+    const errs = [], R = M.RULES;
+    const cards = deck.cards;
+    if (cards.length !== R.deckSize) errs.push(`枚数が${R.deckSize}枚ではありません(${cards.length}枚)`);
+    if (cards.some((id) => !printById[id])) { errs.push('存在しないカードがあります'); return errs; }
+    const per = {}, perPrint = {};
+    for (const id of cards) { per[printById[id].cardId] = (per[printById[id].cardId] || 0) + 1; perPrint[id] = (perPrint[id] || 0) + 1; }
+    for (const [cid, n] of Object.entries(per)) if (n > R.maxCopies) errs.push(`${M.CARDS[cid].name}は${R.maxCopies}枚までです`);
+    for (const [id, n] of Object.entries(perPrint)) if ((save.collection[id]?.count || 0) < n) errs.push(`${id} が足りません`);
+    const sup = cards.filter((id) => M.CARDS[printById[id].cardId].group === 'super').length;
+    if (sup > R.maxSuper) errs.push(`スーパーは${R.maxSuper}枚までです`);
+    const st = cards.filter((id) => M.CARDS[printById[id].cardId].kind === 'stationery').length;
+    if (st < R.minStationery) errs.push(`文房具は${R.minStationery}枚以上必要です`);
+    const c = M.CASES[deck.caseId];
+    if (!c || !save.cases.includes(deck.caseId)) errs.push('そのペンケースを持っていません');
+    else if (deckCost(cards) > c.maxCost) errs.push(`コストが上限${c.maxCost}を超えています(${deckCost(cards)})`);
+    return errs;
+  }
+
+  // NPCのデッキ: 自分のデッキコストに近いものを作る
+  function npcDeck(difficulty, targetCost, rng) {
+    const cfg = M.NPC[difficulty];
+    const normal = M.PRINTS.filter((p) => M.CARDS[p.cardId].kind === 'stationery' && M.CARDS[p.cardId].group === 'normal');
+    const sup = M.PRINTS.filter((p) => M.CARDS[p.cardId].group === 'super');
+    const items = M.PRINTS.filter((p) => M.CARDS[p.cardId].kind !== 'stationery');
+    const cards = [], per = {};
+    const add = (pr) => { const n = per[pr.cardId] || 0; if (n >= M.RULES.maxCopies) return false; per[pr.cardId] = n + 1; cards.push(pr.id); return true; };
+    for (let i = 0; i < cfg.superCount; i++) add(rng.pick(sup));
+    while (cards.length < 12) add(rng.pick(normal));
+    while (cards.length < M.RULES.deckSize) add(rng.pick(items));
+    // コストが目標を大きく超えるときはグッズを安いものへ
+    while (deckCost(cards) > Math.max(targetCost, 30) + 6) {
+      const i = cards.findIndex((id) => M.CARDS[printById[id].cardId].kind === 'support');
+      if (i < 0) break; cards[i] = 'refill-N';
+    }
+    return cards;
+  }
+
+  return { gacha, newSave, exchange, buyPack, claimIdle, claimLogin, battleReward, kiraMerge, buyCase, deckCost, validateDeck, npcDeck };
+}
+
+// ---- core/content.js ----
+// 外部データ(cards.json)をマスターデータに重ねる。
+// cards.json に書けるのは cards / prints / packs / groups / starter。書いていないものは master.js の値を使う。
+
+function applyContent(base, data) {
+  if (!data) return base;
+  const M = { ...base };
+  if (data.cards) M.CARDS = Object.fromEntries(Object.entries(data.cards).map(([id, c]) => [id, hydrateCard(c)]));
+  if (data.prints) M.PRINTS = data.prints.filter((p) => M.CARDS[p.cardId] && M.RARITIES[p.rarity]);
+  if (data.packs) M.PACKS = data.packs;
+  if (data.groups) M.GROUPS = { ...base.GROUPS, ...data.groups };
+  const ids = new Set(M.PRINTS.map((p) => p.id));
+  if (data.starter) M.STARTER = data.starter.filter((id) => ids.has(id));
+  for (const pk of Object.values(M.PACKS)) if (pk.pool) pk.pool = pk.pool.filter((id) => ids.has(id));
+  return M;
+}
+
+// マスターデータから cards.json の形を作る(ops/text は保存しない。型と数値だけ)
+function exportContent(M, settings = {}) {
+  const strip = (c) => {
+    const o = JSON.parse(JSON.stringify(c));
+    if (o.kind === 'stationery') {
+      if (o.skill?.tpl) { delete o.skill.ops; if (!o.skill.customText) delete o.skill.text; }
+      if (o.trait?.tpl) { delete o.trait.ops; delete o.trait.text; delete o.trait.on; }
+    } else if (o.tpl) { delete o.ops; if (!o.customText) delete o.text; }
+    return o;
+  };
+  return { version: 1, settings, groups: M.GROUPS, cards: Object.fromEntries(Object.entries(M.CARDS).map(([k, v]) => [k, strip(v)])), prints: M.PRINTS, packs: M.PACKS, starter: M.STARTER };
+}
+
+// セーブデータから、もう存在しないカードを外す
+function sanitizeSave(M, save) {
+  const ids = new Set(M.PRINTS.map((p) => p.id));
+  for (const id of Object.keys(save.collection)) if (!ids.has(id)) delete save.collection[id];
+  for (const d of save.decks) d.cards = d.cards.filter((id) => ids.has(id) && save.collection[id]);
+  return save;
+}
+
+let M = { RULES, ATTRIBUTES, GROUPS, RARITIES, CARDS, PRINTS, PACKS, CASES, ECONOMY, STARTER, NPC };
+
+const BASE = M;
+const DEFAULT_HASH = '4985942d23ca1124be5e610ef56997b9341a0381ccedc97c8b5e61bbbd3201be';
+const AUTH_KEY = 'fudebako-admin-auth', DRAFT_KEY = 'fudebako-admin-draft', TOKEN_KEY = 'fudebako-admin-token';
+function sha256(str){
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b = new TextEncoder().encode(str), l = b.length;
+  var n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n);
+  m.set(b); m[l] = 0x80;
+  var bits = l * 8; m[n-4] = bits >>> 24; m[n-3] = (bits >>> 16) & 255; m[n-2] = (bits >>> 8) & 255; m[n-1] = bits & 255;
+  m[n-5] = Math.floor(l / 0x20000000) & 255;
+  var w = new Array(64);
+  function r(x, k){ return (x >>> k) | (x << (32 - k)); }
+  for(var o = 0; o < n; o += 64){
+    for(var i = 0; i < 16; i++) w[i] = (m[o+i*4] << 24) | (m[o+i*4+1] << 16) | (m[o+i*4+2] << 8) | m[o+i*4+3];
+    for(i = 16; i < 64; i++){
+      var s0 = r(w[i-15], 7) ^ r(w[i-15], 18) ^ (w[i-15] >>> 3), s1 = r(w[i-2], 17) ^ r(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    var a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(i = 0; i < 64; i++){
+      var t1 = (h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      var t2 = ((r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      h=g; g=f; f=e; e=(d + t1) | 0; d=c; c=bb; bb=a; a=(t1 + t2) | 0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(x){ return ("00000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+}
+
+// カードの見た目(ゲームと編集画面で共通)。グローバルの M・P・esc を使う
+const KIND_NAME = { stationery: '文房具', goods: 'グッズ', support: 'サポート' };
+const ATTR_SHORT = { write: '書', cut: '切', stick: '貼', erase: '消' };
+// ---------- カードの絵(SVG) ----------
+function pencilG(col, ang, tx = 0, ty = 0, tip = '#333') {
+  return `<g transform="translate(${tx} ${ty}) rotate(${ang} 50 50)"><rect x="18" y="43" width="54" height="14" fill="${col}"/><rect x="18" y="43" width="54" height="4.5" fill="#fff" opacity=".3"/><polygon points="72,43 87,50 72,57" fill="#efd0a4"/><polygon points="82.5,47.9 87,50 82.5,52.1" fill="${tip}"/><rect x="11" y="43" width="7" height="14" fill="#c3c7cc"/><rect x="5" y="43" width="7" height="14" rx="3" fill="#f39bb0"/></g>`;
+}
+function person(body, extra = '') {
+  return `<circle cx="50" cy="36" r="15" fill="#f3d2b3"/><path d="M35 33 Q50 14 65 33 Q60 22 50 22 Q40 22 35 33z" fill="#3a2e28"/><path d="M24 92 Q26 58 50 56 Q74 58 76 92z" fill="${body}"/>${extra}`;
+}
+const ART = {
+  pencil: () => pencilG('#f2c230', -35),
+  ballpen: () => `<g transform="rotate(-35 50 50)"><rect x="14" y="45" width="60" height="10" rx="4" fill="#2f6fd0"/><rect x="14" y="45" width="60" height="3" rx="1.5" fill="#fff" opacity=".35"/><rect x="18" y="41" width="22" height="3" fill="#9aa3ad"/><polygon points="74,45.5 86,50 74,54.5" fill="#d6dbe0"/><circle cx="87" cy="50" r="1.2" fill="#1b3e80"/><rect x="8" y="46.5" width="7" height="7" rx="2" fill="#1b3e80"/></g>`,
+  fountainpen: () => `<g transform="rotate(-35 50 50)"><rect x="10" y="43" width="50" height="14" rx="6" fill="#1f2430"/><rect x="40" y="43" width="5" height="14" fill="#d1aa45"/><path d="M60 44 L76 47 L90 50 L76 53 L60 56z" fill="#e6c565"/><line x1="70" y1="50" x2="89" y2="50" stroke="#7a5a12" stroke-width="1"/><circle cx="72" cy="50" r="1.6" fill="#7a5a12"/></g>`,
+  colorpencil: () => pencilG('#e04848', -55, -6, 4, '#e04848') + pencilG('#3b7bc4', -35, 0, 0, '#3b7bc4') + pencilG('#2f9a5a', -15, 6, -4, '#2f9a5a'),
+  scissors: () => `<g transform="rotate(-20 50 50)"><path d="M48 52 L88 30 L90 34 L52 56z" fill="#c9ced4"/><path d="M48 48 L88 70 L90 66 L52 44z" fill="#b3b9c0"/><circle cx="50" cy="50" r="3" fill="#555"/><circle cx="30" cy="38" r="11" fill="none" stroke="#d64545" stroke-width="6"/><circle cx="30" cy="62" r="11" fill="none" stroke="#d64545" stroke-width="6"/></g>`,
+  cutter: () => `<g transform="rotate(-35 50 50)"><rect x="12" y="42" width="52" height="16" rx="4" fill="#f2c230"/><rect x="26" y="38" width="10" height="5" rx="1.5" fill="#555"/><path d="M64 44 L90 44 L82 56 L64 56z" fill="#d0d5da"/><path d="M70 44 l-4 12 M76 44 l-4 12 M82 44 l-4 12" stroke="#9aa1a8" stroke-width="1"/></g>`,
+  paperknife: () => `<g transform="rotate(-35 50 50)"><path d="M40 46 L92 49 L92 51 L40 54z" fill="#d7dce1"/><rect x="10" y="44" width="30" height="12" rx="5" fill="#8a5a33"/><rect x="36" y="42" width="5" height="16" rx="1" fill="#c9a24a"/></g>`,
+  punch: () => `<rect x="18" y="60" width="64" height="18" rx="4" fill="#5d6673"/><path d="M22 60 Q24 34 50 32 L80 34 Q84 36 80 40 L54 44 Q40 46 40 60z" fill="#7d8796"/><circle cx="38" cy="70" r="3" fill="#222"/><circle cx="62" cy="70" r="3" fill="#222"/>`,
+  tape: () => `<circle cx="50" cy="50" r="30" fill="#f2c86b" opacity=".85"/><circle cx="50" cy="50" r="30" fill="none" stroke="#e0a93a" stroke-width="3"/><circle cx="50" cy="50" r="14" fill="#fff"/><circle cx="50" cy="50" r="14" fill="none" stroke="#c99a2a" stroke-width="2"/><path d="M78 60 L92 66 L90 72 L76 66z" fill="#f2c86b" opacity=".8"/>`,
+  gluestick: () => `<g transform="rotate(-25 50 50)"><rect x="36" y="30" width="28" height="52" rx="4" fill="#fff" stroke="#bbb"/><rect x="36" y="46" width="28" height="18" fill="#f2c230"/><rect x="34" y="14" width="32" height="18" rx="5" fill="#2f8a57"/></g>`,
+  stapler: () => `<path d="M14 68 L86 68 L86 76 L14 76z" fill="#4a4f57"/><path d="M16 66 Q16 44 30 44 L84 50 Q90 52 86 58 L84 64 L20 64z" fill="#d64545"/><rect x="20" y="58" width="60" height="4" fill="#a83232"/>`,
+  maskingtape: () => `<circle cx="50" cy="50" r="30" fill="#f7b6c8"/><circle cx="50" cy="50" r="30" fill="none" stroke="#e98aa6" stroke-width="2" stroke-dasharray="6 4"/><circle cx="50" cy="50" r="13" fill="#fff"/><path d="M76 62 L94 70 L91 77 L73 69z" fill="#f7b6c8"/>`,
+  eraser: () => `<g transform="rotate(-15 50 50)"><rect x="22" y="34" width="56" height="30" rx="3" fill="#fff" stroke="#c7cbd1"/><rect x="38" y="34" width="40" height="30" fill="#3b7bc4"/><rect x="38" y="44" width="40" height="5" fill="#fff" opacity=".7"/></g>`,
+  whiteout: () => `<rect x="34" y="40" width="32" height="44" rx="8" fill="#fff" stroke="#c7cbd1" stroke-width="2"/><rect x="38" y="18" width="24" height="24" rx="4" fill="#3b7bc4"/><rect x="34" y="56" width="32" height="10" fill="#3b7bc4" opacity=".25"/>`,
+  sanderaser: () => `<g transform="rotate(-15 50 50)"><rect x="22" y="36" width="56" height="28" rx="3" fill="#9a8a78"/><rect x="22" y="36" width="56" height="28" rx="3" fill="url(#none)" stroke="#6e604f"/><rect x="40" y="36" width="20" height="28" fill="#d8cdbf"/></g><g fill="#6e604f"><circle cx="30" cy="46" r="1"/><circle cx="34" cy="55" r="1"/><circle cx="68" cy="44" r="1"/><circle cx="72" cy="56" r="1"/></g>`,
+  putty: () => `<path d="M26 60 Q18 42 34 36 Q42 22 58 30 Q78 28 76 48 Q86 62 70 70 Q56 80 42 72 Q28 74 26 60z" fill="#8fa7b8"/><path d="M38 44 Q46 38 54 42" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`,
+  goldpen: () => `<g transform="rotate(-35 50 50)"><rect x="10" y="43" width="50" height="14" rx="6" fill="#d9a92e"/><rect x="10" y="43" width="50" height="5" rx="2" fill="#fff3c0" opacity=".7"/><rect x="40" y="43" width="5" height="14" fill="#8a5a00"/><path d="M60 44 L76 47 L90 50 L76 53 L60 56z" fill="#f5dc84"/><circle cx="72" cy="50" r="1.6" fill="#8a5a00"/></g><path d="M20 80 Q40 70 55 80 T88 78" stroke="#8a5a00" stroke-width="2" fill="none"/>`,
+  guillotine: () => `<rect x="10" y="64" width="80" height="14" rx="2" fill="#6b4a2b"/><rect x="10" y="62" width="80" height="4" fill="#d8dde2"/><path d="M14 62 L80 26 L86 32 L22 66z" fill="#c9ced4"/><rect x="76" y="18" width="16" height="10" rx="3" transform="rotate(-28 84 23)" fill="#d64545"/>`,
+  ducttape: () => `<circle cx="50" cy="50" r="34" fill="#b9a27a"/><circle cx="50" cy="50" r="34" fill="none" stroke="#8a7550" stroke-width="2"/><circle cx="50" cy="50" r="17" fill="#fff"/><circle cx="50" cy="50" r="17" fill="none" stroke="#8a7550" stroke-width="4"/><path d="M80 66 L96 74 L92 82 L76 72z" fill="#b9a27a"/>`,
+  electriceraser: () => `<g transform="rotate(-35 50 50)"><rect x="10" y="42" width="58" height="16" rx="7" fill="#3c4250"/><rect x="30" y="39" width="10" height="4" rx="1.5" fill="#3b7bc4"/><rect x="68" y="46" width="18" height="8" rx="2" fill="#fff" stroke="#bbb"/><circle cx="18" cy="50" r="2" fill="#7fd1a0"/></g><path d="M74 24 l6 -6 M80 30 l8 -2 M70 20 l0 -8" stroke="#3b7bc4" stroke-width="2.5" stroke-linecap="round"/>`,
+  refill: () => `<rect x="30" y="20" width="22" height="60" rx="4" fill="#e9eef3" stroke="#9aa3ad" stroke-width="2"/><rect x="30" y="20" width="22" height="12" rx="4" fill="#d64545"/><g stroke="#333" stroke-width="2.4" stroke-linecap="round"><line x1="62" y1="30" x2="74" y2="78"/><line x1="68" y1="28" x2="80" y2="76"/></g>`,
+  bandage: () => `<rect x="26" y="34" width="46" height="46" fill="#fff59a" transform="rotate(-8 49 57)"/><rect x="30" y="26" width="46" height="46" fill="#ffd36e" transform="rotate(4 53 49)"/><rect x="30" y="26" width="46" height="10" fill="#f2b84b" transform="rotate(4 53 49)"/><path d="M38 52 h28 M38 60 h20" stroke="#b8862a" stroke-width="2" transform="rotate(4 53 49)"/>`,
+  ruler: () => `<g transform="rotate(-25 50 50)"><rect x="6" y="40" width="88" height="20" rx="2" fill="#bfe3f5" stroke="#6aa9c8"/><path d="M12 40v8M20 40v5M28 40v8M36 40v5M44 40v8M52 40v5M60 40v8M68 40v5M76 40v8M84 40v5" stroke="#3a7fa3" stroke-width="1.3"/></g>`,
+  shitajiki: () => `<rect x="22" y="14" width="56" height="74" rx="5" fill="#9fd6c4" opacity=".85" stroke="#4f9e85" stroke-width="2"/><path d="M30 24 L46 24" stroke="#fff" stroke-width="3" opacity=".8"/><circle cx="50" cy="60" r="10" fill="#fff" opacity=".5"/>`,
+  cartridge: () => `<g transform="rotate(-20 50 50)"><rect x="28" y="22" width="14" height="56" rx="7" fill="#2b4f8c"/><rect x="48" y="22" width="14" height="56" rx="7" fill="#1f2430"/><rect x="28" y="22" width="14" height="10" rx="5" fill="#c9d7e6"/><rect x="48" y="22" width="14" height="10" rx="5" fill="#c9d7e6"/></g><path d="M74 60 Q80 70 74 76 Q68 70 74 60z" fill="#2b4f8c"/>`,
+  teacher: () => person('#3f5a7a', `<g fill="none" stroke="#222" stroke-width="2"><circle cx="44" cy="37" r="5"/><circle cx="56" cy="37" r="5"/><line x1="49" y1="37" x2="51" y2="37"/></g><rect x="62" y="64" width="20" height="14" fill="#2e6a50" stroke="#6b4a2b" stroke-width="2"/>`),
+  shopkeeper: () => `<path d="M8 22 h84 l-6 12 h-72z" fill="#d64545"/><path d="M14 22 l6 12 M26 22 l4 12 M38 22 l2 12 M50 22v12 M62 22 l-2 12 M74 22 l-4 12 M86 22 l-6 12" stroke="#fff" stroke-width="3"/>` + `<g transform="translate(0 8)">${person('#7a9c63', '<circle cx="50" cy="20" r="6" fill="#ddd"/><rect x="38" y="66" width="24" height="26" fill="#f2efe4"/>')}</g>`,
+  examnight: () => `<rect x="0" y="0" width="100" height="100" fill="#1e2840"/><circle cx="76" cy="22" r="10" fill="#f5e7a1"/><circle cx="80" cy="19" r="9" fill="#1e2840"/><path d="M20 84 h60" stroke="#c99a62" stroke-width="6"/><path d="M34 82 L40 52 L58 40" stroke="#ddd" stroke-width="3" fill="none"/><path d="M50 32 L70 38 L64 50z" fill="#f2c230"/><path d="M66 46 L80 82 L52 82z" fill="#f2c230" opacity=".25"/>`,
+  nurse: () => person('#fff', '<rect x="38" y="64" width="24" height="16" rx="2" fill="#fff" stroke="#d64545" stroke-width="2"/><path d="M50 67v10M45 72h10" stroke="#d64545" stroke-width="3"/><rect x="40" y="18" width="20" height="6" rx="2" fill="#fff" stroke="#ccc"/>') ,
+  afterschool: () => `<rect width="100" height="100" fill="#f7b267"/><circle cx="72" cy="58" r="16" fill="#f25c54"/><rect x="0" y="60" width="100" height="40" fill="#7a5c48"/><rect x="14" y="44" width="50" height="34" fill="#efe2cc"/><rect x="34" y="32" width="10" height="14" fill="#efe2cc"/><circle cx="39" cy="38" r="3" fill="#7a5c48"/><g fill="#7a8fa6"><rect x="19" y="50" width="8" height="8"/><rect x="35" y="50" width="8" height="8"/><rect x="51" y="50" width="8" height="8"/><rect x="19" y="64" width="8" height="8"/><rect x="51" y="64" width="8" height="8"/></g><rect x="35" y="64" width="8" height="14" fill="#5a4334"/>`,
+};
+const DEFAULT_ART = () => `<rect x="22" y="22" width="56" height="56" rx="10" fill="#fff" stroke="#9aa3ad" stroke-width="3" stroke-dasharray="6 5"/><path d="M40 50h20M50 40v20" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>`;
+// 絵: プリントの画像 > カードの画像 > 組み込みの絵(art か cardId) > 仮の絵
+function art(cardId, printId) {
+  const c = M.CARDS[cardId] || {}, pr = printId ? P[printId] : null;
+  const img = (pr && pr.image) || c.image;
+  if (img) return `<img src="${esc(img)}" alt="" loading="lazy" draggable="false">`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${(ART[c.art || cardId] || DEFAULT_ART)()}</svg>`;
+}
+
+// ---------- カード表示 ----------
+function cardHTML(printId, o = {}) {
+  const pr = P[printId], d = M.CARDS[pr.cardId];
+  const kira = o.kira ?? (typeof cardKira === 'function' ? cardKira(printId) : 0);
+  const cls = ['card', 'r-' + pr.rarity, d.kind === 'stationery' ? 'a-' + d.attr : 'k-' + d.kind];
+  if (kira) cls.push('kira' + kira);
+  if (o.unowned) cls.push('unowned');
+  if (o.cls) cls.push(o.cls);
+  const cost = d.kind === 'stationery' ? M.GROUPS[d.group].cost : d.cost;
+  let foot;
+  if (d.kind === 'stationery') {
+    const g = M.GROUPS[d.group];
+    foot = `<div class="c-stats"><span>HP<b>${g.hp}</b></span><span>攻<b>${g.atk}</b></span><span>耐<b>${g.durability}</b></span></div><div class="c-skill">${esc(d.skill.name)}</div>`;
+  } else {
+    foot = `<div class="c-skill">${KIND_NAME[d.kind]}</div><div class="c-skill">${esc(d.text)}</div>`;
+  }
+  const tag = d.kind === 'stationery' ? `<span class="c-attr">${ATTR_SHORT[d.attr]}</span>` : `<span class="c-attr">${d.kind === 'goods' ? 'グ' : 'サ'}</span>`;
+  return `<div class="${cls.join(' ')}" ${o.attrs || ''} tabindex="0" role="button" aria-label="${esc(d.name)} ${pr.rarity}">
+    <div class="c-head"><span class="c-cost">${cost}</span><span class="c-name">${esc(d.name)}</span>${tag}</div>
+    <div class="c-art">${art(pr.cardId, printId)}</div>
+    <div class="c-foot">${foot}</div><span class="c-rar">${pr.rarity}</span>
+    ${o.count != null ? `<span class="c-count">×${o.count}</span>` : ''}${o.isNew ? '<span class="c-new">NEW</span>' : ''}</div>`;
+}
+function effectHTML(d) {
+  if (d.kind !== 'stationery') return `<div class="eff"><b>${KIND_NAME[d.kind]}（インク${d.cost}）</b>${esc(d.text)}${d.kind === 'support' ? '<br><span class="sub">自分の番に1枚だけ使えます</span>' : '<br><span class="sub">自分の番に何枚でも使えます</span>'}</div>`;
+  const g = M.GROUPS[d.group], a = M.ATTRIBUTES[d.attr];
+  let h = `<div class="eff"><b>${a.name}属性・${g.name}</b>HP ${g.hp} ／ 攻撃力 ${g.atk} ／ 耐久度 ${g.durability} ／ インク ${g.cost}<br><span class="sub">${a.name}は${M.ATTRIBUTES[a.beats].name}に2倍のダメージ</span></div>`;
+  h += `<div class="eff"><b>通常攻撃（耐久度 ${M.RULES.normalAttackDurability}）</b>攻撃力ぶんのダメージ</div>`;
+  h += `<div class="eff"><b>必殺技「${esc(d.skill.name)}」（耐久度 ${d.skill.durability}）</b>${esc(d.skill.text)}</div>`;
+  if (d.trait) h += `<div class="eff"><b>特性「${esc(d.trait.name)}」</b>${esc(d.trait.text)}</div>`;
+  return h;
+}
+
+
+const $ = (id) => document.getElementById(id);
+const qa = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+const RAR_NORMAL = ['N', 'NR', 'R', 'RR', 'AR'], RAR_SUPER = ['SR', 'SSR', 'ASR'];
+const ATTR = { write: '書く', cut: '切る', stick: '貼る', erase: '消す' };
+const KINDS = { stationery: '文房具', goods: 'グッズ', support: 'サポート' };
+
+// ---------- データ ----------
+let PUB = null;   // 公開中
+let D = null;     // 編集中(cards.json の形)
+let P = {};       // 表示用: プリントID -> プリント(カードUIが使う)
+let savedJSON = '';
+const imgCache = {}; // GitHubへ送ったばかりでまだ公開されていない画像(パス -> dataURL)
+function fix(d) {
+  d = d || {};
+  const def = exportContent(BASE, {});
+  for (const k of ['groups', 'cards', 'prints', 'packs', 'starter']) if (!d[k]) d[k] = def[k];
+  d.settings = d.settings || {}; d.settings.github = d.settings.github || {};
+  const g = d.settings.github; if (!g.branch) g.branch = 'main'; if (!g.path) g.path = 'cards.json';
+  return d;
+}
+const json = (d) => JSON.stringify(d, null, 2) + '\n';
+function view() { // 表示用のマスターデータ
+  M = applyContent(BASE, clone(D));
+  // GitHubへ送ったばかりの画像は、手元のデータで表示する
+  for (const c of Object.values(M.CARDS)) if (c.image && imgCache[c.image]) c.image = imgCache[c.image];
+  for (const p of M.PRINTS) if (p.image && imgCache[p.image]) p.image = imgCache[p.image];
+  P = Object.fromEntries(M.PRINTS.map((p) => [p.id, p]));
+}
+function changed() { ls(DRAFT_KEY, json(D)); status(); }
+function status() {
+  const dirty = json(D) !== savedJSON;
+  $('status').textContent = dirty ? '未公開の変更があります（下書き保存済み）' : '公開中の内容と同じです';
+}
+const expectedHash = () => ((PUB && PUB.settings && PUB.settings.passHash) || DEFAULT_HASH).toLowerCase();
+
+// ---------- 読み込みとログイン ----------
+async function loadPublic() {
+  try { const r = await fetch('cards.json', { cache: 'no-store' }); if (!r.ok) throw 0; PUB = fix(await r.json()); }
+  catch (e) { PUB = fix(exportContent(BASE, { passHash: DEFAULT_HASH })); }
+  savedJSON = json(PUB);
+}
+await loadPublic();
+$('lform').onsubmit = (e) => {
+  e.preventDefault();
+  const h = sha256($('pw').value);
+  if (h === expectedHash()) { ss(AUTH_KEY, h); enter(); } else { $('lerr').textContent = 'パスワードが違います。'; $('pw').select(); }
+};
+$('logout').onclick = () => { ss(AUTH_KEY, null); location.reload(); };
+function enter() {
+  $('login').hidden = true; $('app').hidden = false;
+  const draft = ls(DRAFT_KEY);
+  D = draft ? fix(JSON.parse(draft)) : clone(PUB);
+  // GitHub Pages ならユーザー名とリポジトリ名を自動で入れる
+  const m = location.hostname.match(/^([\w-]+)\.github\.io$/);
+  if (m && !D.settings.github.owner) { D.settings.github.owner = m[1]; const seg = location.pathname.split('/').filter(Boolean)[0]; if (seg && !seg.endsWith('.html')) D.settings.github.repo = seg; }
+  renderAll(); status();
+  if (draft && json(D) !== savedJSON) toast('前回の下書きを開きました');
+}
+if (ss(AUTH_KEY) === expectedHash()) enter();
+
+// ---------- タブ ----------
+qa('nav.tabs button').forEach((b) => b.onclick = () => {
+  qa('nav.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
+  qa('.page').forEach((p) => p.hidden = p.id !== 'p-' + b.dataset.t);
+  renderAll();
+});
+function renderAll() { view(); renderCards(); renderPacks(); renderNums(); renderGh(); }
+
+// ---------- カード ----------
+let curCard = null, cardFilter = '', cardKind = 'all';
+function printsOf(cid) { return D.prints.filter((p) => p.cardId === cid); }
+function rarOptions(c) { return c.kind === 'stationery' ? (c.group === 'super' ? RAR_SUPER : RAR_NORMAL) : RAR_NORMAL.slice(0, 4); }
+function newId(name) { return 'c' + Date.now().toString(36); }
+function renderCards() {
+  const ids = Object.keys(D.cards);
+  if (!curCard || !D.cards[curCard]) curCard = ids[0];
+  const list = ids.filter((id) => { const c = D.cards[id]; return (cardKind === 'all' || c.kind === cardKind || c.attr === cardKind) && (!cardFilter || c.name.includes(cardFilter) || id.includes(cardFilter)); });
+  const c = D.cards[curCard];
+  $('p-cards').innerHTML = `<div class="split">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="row"><button class="btn red grow" id="cNew">新しいカード</button></div>
+      <input type="search" id="cSearch" placeholder="名前で探す" value="${esc(cardFilter)}">
+      <select id="cKind"><option value="all">すべて</option>${Object.entries(ATTR).map(([k, v]) => `<option value="${k}" ${cardKind === k ? 'selected' : ''}>${v}</option>`).join('')}
+        <option value="goods" ${cardKind === 'goods' ? 'selected' : ''}>グッズ</option><option value="support" ${cardKind === 'support' ? 'selected' : ''}>サポート</option></select>
+      <div class="list">${list.map((id) => { const x = D.cards[id], col = x.kind === 'stationery' ? `var(--a-${x.attr})` : x.kind === 'goods' ? '#7b6bb0' : '#b0577f';
+        return `<button class="li" data-cid="${id}" aria-current="${id === curCard}"><span class="dot" style="background:${col}"></span><span class="grow"><span class="n">${esc(x.name)}</span><br><span class="m">${KINDS[x.kind]}${x.group === 'super' ? '・スーパー' : ''}・${printsOf(id).map((p) => p.rarity).join(' ') || '版なし'}</span></span></button>`; }).join('')}</div>
+      <p class="hint">${ids.length}種類・${D.prints.length}版</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">${c ? cardEditor(curCard, c) : '<p>カードがありません</p>'}</div></div>`;
+  $('cNew').onclick = () => {
+    const id = newId();
+    D.cards[id] = { kind: 'stationery', group: 'normal', attr: 'write', name: '新しい文房具', skill: { name: '必殺技', durability: 2, tpl: 'mult', val: 1.5 } };
+    D.prints.push({ id: id + '-N', cardId: id, rarity: 'N' });
+    curCard = id; changed(); renderAll(); toast('カードを追加しました。名前と画像を入れてください');
+  };
+  $('cSearch').oninput = (e) => { cardFilter = e.target.value.trim(); renderCards(); const s = $('cSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); };
+  $('cKind').onchange = (e) => { cardKind = e.target.value; renderCards(); };
+  qa('[data-cid]').forEach((b) => b.onclick = () => { curCard = b.dataset.cid; renderCards(); });
+  if (c) bindCardEditor(curCard, c);
+}
+function tplSelect(id, tpls, cur, none) {
+  return `<select id="${id}">${none ? `<option value="">${none}</option>` : ''}${Object.entries(tpls).map(([k, t]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>`;
+}
+function cardEditor(id, c) {
+  const st = c.kind === 'stationery';
+  const g = st ? D.groups[c.group] : null;
+  const prs = printsOf(id);
+  const sk = c.skill || {}, tr = c.trait || {};
+  const st_ = st ? SKILL_TEMPLATES[sk.tpl] : ITEM_TEMPLATES[c.tpl];
+  const autoText = st_ ? st_.text(st ? sk.val : c.val) : '';
+  const packsWithPool = Object.entries(D.packs).filter(([, pk]) => isPick(pk));
+  const inPack = (pk) => prs.length && prs.every((p) => pk.pool.includes(p.id));
+  return `
+  <div class="sec"><h3>見た目の確認 <small>版（レアリティ）ごとの表示</small></h3>
+    <div class="prev">${prs.map((p) => cardHTML(p.id)).join('') || '<p class="warn">版がありません。下で1つ以上えらんでください（版がないと手に入りません）。</p>'}</div></div>
+  <div class="sec"><h3>基本</h3>
+    <div class="grid3">
+      <label class="f"><span>名前</span><input type="text" id="fName" value="${esc(c.name)}" maxlength="16"></label>
+      <label class="f"><span>種類</span><select id="fKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === c.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f"><span>ID（変えられません）</span><input type="text" value="${esc(id)}" disabled></label>
+    </div>
+    ${st ? `<div class="grid3">
+      <label class="f"><span>属性</span><select id="fAttr">${Object.entries(ATTR).map(([k, v]) => `<option value="${k}" ${k === c.attr ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f"><span>グループ</span><select id="fGroup"><option value="normal" ${c.group === 'normal' ? 'selected' : ''}>通常（N〜AR）</option><option value="super" ${c.group === 'super' ? 'selected' : ''}>スーパー（SR〜ASR）</option></select></label>
+      <div class="f"><span class="hint">このグループの数値（「数値」タブで変更）</span><b style="font-family:var(--f-num)">コスト${g.cost}・HP${g.hp}・攻撃${g.atk}・耐久${g.durability}</b></div>
+    </div>` : `<div class="grid3"><label class="f"><span>インク（使うときのコスト）</span><input type="number" id="fCost" min="0" max="9" value="${c.cost}"></label></div>`}
+  </div>
+  <div class="sec"><h3>画像 <small>透明の背景（PNG）がきれいです。正方形に近い形がおすすめ</small></h3>
+    <div class="imgbox"><div class="thumb">${art(id)}</div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="row"><button class="btn" data-img="card">画像をえらぶ</button>${c.image ? '<button class="btn danger" id="imgDel">画像を外す</button>' : ''}</div>
+      ${!c.image ? `<label class="f"><span>画像がないときの組み込みの絵</span><select id="fArt"><option value="">（このカードのID）</option>${Object.keys(ART).map((k) => `<option value="${k}" ${c.art === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>` : `<span class="hint">${esc(c.image.startsWith('data:') ? 'cards.json に埋め込み' : c.image)}</span>`}
+      <span class="hint" id="imgHint"></span></div></div></div>
+  ${st ? `<div class="sec"><h3>必殺技</h3>
+    <div class="grid4">
+      <label class="f"><span>技の名前</span><input type="text" id="sName" value="${esc(sk.name || '')}" maxlength="14"></label>
+      <label class="f"><span>使う耐久度</span><input type="number" id="sDur" min="1" max="9" value="${sk.durability || 2}"></label>
+      <label class="f"><span>型</span>${tplSelect('sTpl', SKILL_TEMPLATES, sk.tpl)}</label>
+      <label class="f"><span>数値（${esc(SKILL_TEMPLATES[sk.tpl]?.unit || '')}）</span><input type="number" id="sVal" step="0.5" value="${sk.val ?? ''}"></label>
+    </div>
+    <label class="f"><span>説明文（空なら自動）</span><input type="text" id="sText" placeholder="${esc(autoText)}" value="${esc(sk.customText || '')}"></label></div>
+  <div class="sec"><h3>特性 <small>なくてもかまいません</small></h3>
+    <div class="grid3">
+      <label class="f"><span>型</span>${tplSelect('tTpl', TRAIT_TEMPLATES, tr.tpl, 'なし')}</label>
+      ${tr.tpl ? `<label class="f"><span>特性の名前</span><input type="text" id="tName" value="${esc(tr.name || '')}" maxlength="12"></label>
+      <label class="f"><span>数値（${esc(TRAIT_TEMPLATES[tr.tpl].unit)}）</span><input type="number" id="tVal" value="${tr.val ?? ''}"></label>` : ''}
+    </div>${tr.tpl ? `<p class="hint">${esc(TRAIT_TEMPLATES[tr.tpl].text(tr.val))}</p>` : ''}</div>`
+  : `<div class="sec"><h3>効果 <small>${c.kind === 'support' ? 'サポートは1番に1枚' : 'グッズは何枚でも'}</small></h3>
+    <div class="grid3">
+      <label class="f"><span>型</span>${tplSelect('iTpl', ITEM_TEMPLATES, c.tpl)}</label>
+      <label class="f"><span>数値（${esc(ITEM_TEMPLATES[c.tpl]?.unit || '')}）</span><input type="number" id="iVal" value="${c.val ?? ''}"></label>
+    </div>
+    <label class="f"><span>説明文（空なら自動）</span><input type="text" id="iText" placeholder="${esc(autoText)}" value="${esc(c.customText || '')}"></label></div>`}
+  <div class="sec"><h3>版（レアリティ） <small>チェックした版がパックから出ます。AR・ASRには特別な絵を付けられます</small></h3>
+    <table class="rtable"><tr><th>版</th><th>あり</th><th>その版だけの画像</th></tr>
+    ${rarOptions(c).map((r) => { const p = prs.find((x) => x.rarity === r);
+      return `<tr><td><b>${r}</b> <span class="hint">${esc(M.RARITIES[r].name)}</span></td><td><input type="checkbox" data-rar="${r}" ${p ? 'checked' : ''}></td>
+      <td>${p ? `<div class="row"><button class="btn" data-img="print:${p.id}">えらぶ</button>${p.image ? `<button class="btn danger" data-imgdel="${p.id}">外す</button>` : '<span class="hint">カードの画像を使う</span>'}</div>` : ''}</td></tr>`; }).join('')}
+    </table></div>
+  <div class="sec"><h3>入るパック</h3>
+    ${Object.entries(D.packs).filter(([, pk]) => !isPick(pk)).map(([, pk]) => `<p class="hint">「${esc(pk.name)}」はすべてのカードから出るので、自動で入ります。</p>`).join('')}
+    <div class="row">${packsWithPool.map(([pid, pk]) => `<label class="ck"><input type="checkbox" data-inpack="${pid}" ${inPack(pk) ? 'checked' : ''}>${esc(pk.name)}</label>`).join('') || '<span class="hint">中身を選ぶパックはまだありません（「パック」タブで作れます）</span>'}</div></div>
+  <div class="sec"><h3>そのほか</h3><div class="row">
+    <button class="btn" id="cDup">複製する</button>
+    <button class="btn danger" id="cDel">このカードを削除</button>
+    <span class="hint">削除すると、持っている人のクリアファイルとペンケースからも消えます。</span></div></div>`;
+}
+function bindCardEditor(id, c) {
+  const upd = (fn, full) => { fn(); changed(); if (full) setTimeout(renderAll, 0); else { view(); refreshPreview(id); } };
+  const on = (el, ev, fn, full) => { if ($(el)) $(el)[ev] = (e) => upd(() => fn(e.target), full); };
+  on('fName', 'oninput', (t) => { c.name = t.value || '名前なし'; });
+  on('fName', 'onchange', () => {}, true);
+  on('fKind', 'onchange', (t) => {
+    c.kind = t.value;
+    if (c.kind === 'stationery') { c.group = c.group || 'normal'; c.attr = c.attr || 'write'; c.skill = c.skill || { name: '必殺技', durability: 2, tpl: 'mult', val: 1.5 }; delete c.tpl; delete c.val; delete c.cost; delete c.customText; }
+    else { c.cost = c.cost ?? 1; c.tpl = c.tpl || 'draw'; c.val = c.val ?? ITEM_TEMPLATES[c.tpl].def; delete c.skill; delete c.trait; delete c.group; delete c.attr; }
+    fitPrints(id, c);
+  }, true);
+  on('fAttr', 'onchange', (t) => { c.attr = t.value; }, true);
+  on('fGroup', 'onchange', (t) => { c.group = t.value; fitPrints(id, c); }, true);
+  on('fCost', 'oninput', (t) => { c.cost = Number(t.value) || 0; });
+  on('fArt', 'onchange', (t) => { if (t.value) c.art = t.value; else delete c.art; }, true);
+  on('sName', 'oninput', (t) => { c.skill.name = t.value; });
+  on('sDur', 'oninput', (t) => { c.skill.durability = Math.max(1, Number(t.value) || 1); });
+  on('sTpl', 'onchange', (t) => { c.skill.tpl = t.value; c.skill.val = SKILL_TEMPLATES[t.value].def; }, true);
+  on('sVal', 'oninput', (t) => { c.skill.val = Number(t.value) || 0; });
+  on('sText', 'oninput', (t) => { if (t.value.trim()) c.skill.customText = t.value; else delete c.skill.customText; });
+  on('tTpl', 'onchange', (t) => { if (!t.value) delete c.trait; else c.trait = { name: c.trait?.name || '特性', tpl: t.value, val: TRAIT_TEMPLATES[t.value].def }; }, true);
+  on('tName', 'oninput', (t) => { c.trait.name = t.value; });
+  on('tVal', 'oninput', (t) => { c.trait.val = Number(t.value) || 0; });
+  on('iTpl', 'onchange', (t) => { c.tpl = t.value; c.val = ITEM_TEMPLATES[t.value].def; }, true);
+  on('iVal', 'oninput', (t) => { c.val = Number(t.value) || 0; });
+  on('iText', 'oninput', (t) => { if (t.value.trim()) c.customText = t.value; else delete c.customText; });
+  qa('[data-rar]').forEach((cb) => cb.onchange = () => upd(() => {
+    const r = cb.dataset.rar, pid = id + '-' + r;
+    if (cb.checked) D.prints.push({ id: pid, cardId: id, rarity: r });
+    else { D.prints = D.prints.filter((p) => p.id !== pid); for (const pk of Object.values(D.packs)) if (pk.pool) pk.pool = pk.pool.filter((x) => x !== pid); D.starter = D.starter.filter((x) => x !== pid); }
+  }, true));
+  qa('[data-inpack]').forEach((cb) => cb.onchange = () => upd(() => {
+    const pk = D.packs[cb.dataset.inpack], mine = printsOf(id).map((p) => p.id);
+    pk.pool = (pk.pool || []).filter((x) => !mine.includes(x));
+    if (cb.checked) pk.pool.push(...mine);
+  }, true));
+  qa('[data-img]').forEach((b) => b.onclick = () => { imgTarget = { cardId: id, which: b.dataset.img }; $('imgIn').click(); });
+  if ($('imgDel')) $('imgDel').onclick = () => upd(() => { delete c.image; }, true);
+  qa('[data-imgdel]').forEach((b) => b.onclick = () => upd(() => { delete D.prints.find((p) => p.id === b.dataset.imgdel).image; }, true));
+  $('cDup').onclick = () => upd(() => {
+    const nid = newId(); D.cards[nid] = { ...clone(c), name: c.name + 'のコピー' };
+    for (const p of printsOf(id)) D.prints.push({ ...clone(p), id: nid + '-' + p.rarity, cardId: nid });
+    curCard = nid;
+  }, true);
+  const del = $('cDel');
+  del.onclick = () => {
+    if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'もう一度押すと削除'; setTimeout(() => { del.classList.remove('armed'); del.textContent = 'このカードを削除'; }, 3000); return; }
+    upd(() => {
+      const mine = new Set(printsOf(id).map((p) => p.id));
+      delete D.cards[id]; D.prints = D.prints.filter((p) => !mine.has(p.id));
+      for (const pk of Object.values(D.packs)) if (pk.pool) pk.pool = pk.pool.filter((x) => !mine.has(x));
+      D.starter = D.starter.filter((x) => !mine.has(x)); curCard = null;
+    }, true);
+    toast('削除しました');
+  };
+}
+// グループや種類を変えたとき、合わない版を付け替える
+function fitPrints(id, c) {
+  const ok = rarOptions(c);
+  const mine = printsOf(id);
+  for (const p of mine) if (!ok.includes(p.rarity)) {
+    const nr = ok[0], nid = id + '-' + nr;
+    for (const pk of Object.values(D.packs)) if (pk.pool) pk.pool = pk.pool.map((x) => x === p.id ? nid : x);
+    D.starter = D.starter.map((x) => x === p.id ? nid : x);
+    p.id = nid; p.rarity = nr;
+  }
+  const seen = new Set(); D.prints = D.prints.filter((p) => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
+}
+function refreshPreview(id) {
+  const box = document.querySelector('#p-cards .prev'); if (!box) return;
+  box.innerHTML = printsOf(id).map((p) => cardHTML(p.id)).join('');
+  const li = document.querySelector(`[data-cid="${id}"] .n`); if (li) li.textContent = D.cards[id].name;
+}
+
+// ---------- 画像 ----------
+let imgTarget = null;
+function shrink(file) {
+  return new Promise((ok, ng) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const S = 400, r = Math.min(1, S / Math.max(im.width, im.height));
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      let d = c.toDataURL('image/webp', 0.9);
+      if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png');
+      ok(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ng(new Error('画像として読めません')); };
+    im.src = u;
+  });
+}
+$('imgIn').onchange = async function () {
+  const f = this.files[0]; this.value = ''; if (!f || !imgTarget) return;
+  const t = imgTarget, c = D.cards[t.cardId];
+  const pr = t.which.startsWith('print:') ? D.prints.find((p) => p.id === t.which.slice(6)) : null;
+  const holder = pr || c, name = (pr ? pr.id : t.cardId).replace(/[^\w-]/g, '');
+  try {
+    toast('画像を準備中…');
+    const data = await shrink(f), ext = data.startsWith('data:image/webp') ? 'webp' : 'png';
+    const g = gh(), tk = $('token').value.trim();
+    if (!(g.owner && g.repo && tk)) {
+      holder.image = data; changed(); renderAll();
+      toast('画像を cards.json に埋め込みました（GitHub連携を設定すると images フォルダに保存されます）');
+      return;
+    }
+    const dir = g.path.includes('/') ? g.path.slice(0, g.path.lastIndexOf('/') + 1) : '';
+    const rel = `images/${name}.${ext}`;
+    toast('GitHubへ画像を送っています…');
+    await putFile(dir + rel, data.split(',')[1], '画像を更新: ' + c.name);
+    holder.image = rel; imgCache[rel] = data; changed(); renderAll();
+    toast('画像を ' + rel + ' に保存しました。最後に「GitHubへ保存」も押してください');
+  } catch (e) { toast('画像を保存できませんでした: ' + errText(e)); }
+};
+
+// ---------- パック ----------
+let curPack = null, poolFilter = 'all';
+function renderPacks() {
+  const ids = Object.keys(D.packs);
+  if (!curPack || !D.packs[curPack]) curPack = ids[0];
+  const pk = D.packs[curPack];
+  $('p-packs').innerHTML = `<div class="split">
+    <div style="display:flex;flex-direction:column;gap:8px"><button class="btn red" id="pNew">新しいパック</button>
+      <div class="list">${ids.map((id) => { const x = D.packs[id]; return `<button class="li" data-pid="${id}" aria-current="${id === curPack}"><span class="dot" style="background:${esc(x.color || '#888')}"></span><span class="grow"><span class="n">${esc(x.name)}</span><br><span class="m">${x.price1}PP / 10連${x.price10}PP${x.visible === false ? '・非表示' : ''}</span></span></button>`; }).join('')}</div>
+      <p class="hint">文具店にはこの順で並びます。</p></div>
+    <div style="display:flex;flex-direction:column;gap:12px">${pk ? packEditor(curPack, pk) : ''}</div></div>`;
+  $('pNew').onclick = () => {
+    const id = 'p' + Date.now().toString(36);
+    D.packs[id] = { name: '新しいパック', desc: '', color: '#b0577f', price1: 3, price10: 30, rates: { ...BASE.PACKS.basic.rates }, guarantee10: 'R', kindWeights: { stationery: 7, goods: 2, support: 1 }, mode: 'all', pool: [], visible: false };
+    curPack = id; changed(); renderAll(); toast('パックを追加しました（まだ非表示です）');
+  };
+  qa('[data-pid]').forEach((b) => b.onclick = () => { curPack = b.dataset.pid; renderPacks(); });
+  if (pk) bindPackEditor(curPack, pk);
+}
+function packEditor(id, pk) {
+  const rs = Object.keys(BASE.RARITIES);
+  const total = rs.reduce((a, r) => a + (Number(pk.rates[r]) || 0), 0);
+  const all = !isPick(pk);
+  const list = D.prints.filter((p) => { const c = D.cards[p.cardId]; return poolFilter === 'all' || c.attr === poolFilter || c.kind === poolFilter || (poolFilter === 'super' && c.group === 'super'); });
+  const inPool = new Set(pk.pool || []);
+  const ids = Object.keys(D.packs), idx = ids.indexOf(id);
+  return `<div class="sec"><h3>基本</h3>
+    <div class="grid3">
+      <label class="f"><span>パックの名前</span><input type="text" id="kName" value="${esc(pk.name)}" maxlength="16"></label>
+      <label class="f"><span>色</span><input type="color" id="kColor" value="${esc(pk.color || '#2f8a57')}"></label>
+      <label class="ck" style="align-self:end"><input type="checkbox" id="kVis" ${pk.visible !== false ? 'checked' : ''}>文具店に出す</label>
+    </div>
+    <label class="f"><span>説明</span><input type="text" id="kDesc" value="${esc(pk.desc || '')}" maxlength="40"></label></div>
+  <div class="sec"><h3>値段</h3>
+    <div class="grid3">
+      <label class="f"><span>1連（PP）</span><input type="number" id="kP1" min="0" value="${pk.price1}"></label>
+      <label class="f"><span>10連（PP）</span><input type="number" id="kP10" min="0" value="${pk.price10}"></label>
+      <label class="f"><span>10連の確定枠</span><select id="kG"><option value="">なし</option>${rs.map((r) => `<option value="${r}" ${pk.guarantee10 === r ? 'selected' : ''}>${r}以上を1枚</option>`).join('')}</select></label>
+    </div><p class="hint">PPは 10G = 1PP で両替されます。1連${pk.price1}PP = ${pk.price1 * BASE.ECONOMY.goldPerPP}G 相当。</p></div>
+  <div class="sec"><h3>排出率 <small>合計が100でなくても、比率として扱います</small></h3>
+    <div class="grid4">${rs.map((r) => `<label class="f"><span>${r}（%）</span><input type="number" step="0.01" min="0" data-rate="${r}" value="${pk.rates[r] ?? 0}"></label>`).join('')}</div>
+    <p class="hint">合計 ${+total.toFixed(2)}。${Math.abs(total - 100) > 0.01 ? '<span class="warn">100になっていません（比率で計算されます）</span>' : ''}　種類の重み：
+      文房具 <input type="number" min="0" data-kw="stationery" value="${pk.kindWeights?.stationery ?? 1}" style="width:60px"> グッズ <input type="number" min="0" data-kw="goods" value="${pk.kindWeights?.goods ?? 1}" style="width:60px"> サポート <input type="number" min="0" data-kw="support" value="${pk.kindWeights?.support ?? 1}" style="width:60px"></p></div>
+  <div class="sec"><h3>中身（分類）</h3>
+    <div class="row"><label class="ck"><input type="radio" name="kAll" value="all" ${all ? 'checked' : ''}>すべてのカード</label><label class="ck"><input type="radio" name="kAll" value="pick" ${all ? '' : 'checked'}>選んだカードだけ（${(pk.pool || []).length}版）</label></div>
+    ${all ? '' : `<div class="row"><select id="kFilter" style="width:auto"><option value="all">すべて表示</option>${Object.entries(ATTR).map(([k, v]) => `<option value="${k}" ${poolFilter === k ? 'selected' : ''}>${v}</option>`).join('')}<option value="super" ${poolFilter === 'super' ? 'selected' : ''}>スーパー</option><option value="goods" ${poolFilter === 'goods' ? 'selected' : ''}>グッズ</option><option value="support" ${poolFilter === 'support' ? 'selected' : ''}>サポート</option></select>
+      <button class="btn" id="kAddShown">表示中をすべて入れる</button><button class="btn" id="kRemShown">表示中をすべて外す</button></div>
+    <div class="pgrid">${list.map((p) => `<label class="pitem"><input type="checkbox" data-pool="${p.id}" ${inPool.has(p.id) ? 'checked' : ''}><span class="grow">${esc(D.cards[p.cardId].name)}</span><b>${p.rarity}</b></label>`).join('')}</div>`}
+  </div>
+  <div class="sec"><h3>確認</h3><p class="hint" id="kCheck"></p><div class="prev" id="kPrev"></div></div>
+  <div class="sec"><h3>そのほか</h3><div class="row">
+    <button class="btn" id="kUp" ${idx === 0 ? 'disabled' : ''}>上へ</button><button class="btn" id="kDown" ${idx === ids.length - 1 ? 'disabled' : ''}>下へ</button>
+    <button class="btn danger" id="kDel">このパックを削除</button></div></div>`;
+}
+function bindPackEditor(id, pk) {
+  const upd = (fn, full) => { fn(); changed(); if (full) setTimeout(renderAll, 0); else { view(); packCheck(id); } };
+  const on = (el, ev, fn, full) => { if ($(el)) $(el)[ev] = (e) => upd(() => fn(e.target), full); };
+  on('kName', 'oninput', (t) => { pk.name = t.value || '名前なし'; });
+  on('kName', 'onchange', () => {}, true);
+  on('kColor', 'onchange', (t) => { pk.color = t.value; }, true);
+  on('kVis', 'onchange', (t) => { pk.visible = t.checked; }, true);
+  on('kDesc', 'oninput', (t) => { pk.desc = t.value; });
+  on('kP1', 'oninput', (t) => { pk.price1 = Math.max(0, Number(t.value) || 0); });
+  on('kP10', 'oninput', (t) => { pk.price10 = Math.max(0, Number(t.value) || 0); });
+  on('kP1', 'onchange', () => {}, true); on('kP10', 'onchange', () => {}, true);
+  on('kG', 'onchange', (t) => { if (t.value) pk.guarantee10 = t.value; else delete pk.guarantee10; });
+  qa('[data-rate]').forEach((el) => { el.oninput = () => upd(() => { pk.rates[el.dataset.rate] = Math.max(0, Number(el.value) || 0); }); el.onchange = () => renderPacks(); });
+  qa('[data-kw]').forEach((el) => el.oninput = () => upd(() => { pk.kindWeights = pk.kindWeights || {}; pk.kindWeights[el.dataset.kw] = Math.max(0, Number(el.value) || 0); }));
+  qa('[name=kAll]').forEach((r) => r.onchange = () => upd(() => { pk.mode = r.value === 'all' ? 'all' : 'pick'; pk.pool = pk.pool || []; }, true));
+  on('kFilter', 'onchange', (t) => { poolFilter = t.value; }, true);
+  qa('[data-pool]').forEach((cb) => cb.onchange = () => upd(() => { pk.pool = pk.pool.filter((x) => x !== cb.dataset.pool); if (cb.checked) pk.pool.push(cb.dataset.pool); }));
+  const shown = () => qa('[data-pool]').map((x) => x.dataset.pool);
+  if ($('kAddShown')) $('kAddShown').onclick = () => upd(() => { const s = new Set(pk.pool); shown().forEach((x) => s.add(x)); pk.pool = [...s]; }, true);
+  if ($('kRemShown')) $('kRemShown').onclick = () => upd(() => { const s = new Set(shown()); pk.pool = pk.pool.filter((x) => !s.has(x)); }, true);
+  const move = (d) => upd(() => { const ids = Object.keys(D.packs), i = ids.indexOf(id); ids.splice(i + d, 0, ids.splice(i, 1)[0]); D.packs = Object.fromEntries(ids.map((k) => [k, D.packs[k]])); }, true);
+  $('kUp').onclick = () => move(-1); $('kDown').onclick = () => move(1);
+  const del = $('kDel');
+  del.onclick = () => {
+    if (Object.keys(D.packs).length <= 1) return toast('パックは1つ以上必要です');
+    if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'もう一度押すと削除'; setTimeout(() => { del.classList.remove('armed'); del.textContent = 'このパックを削除'; }, 3000); return; }
+    upd(() => { delete D.packs[id]; curPack = null; }, true); toast('削除しました');
+  };
+  packCheck(id);
+}
+function packCheck(id) {
+  const el = $('kCheck'); if (!el) return;
+  const pk = M.PACKS[id];
+  try {
+    const gacha = createGacha(M), r = gacha.ratesOf(id), t = Object.values(r).reduce((a, b) => a + b, 0), list = gacha.contents(id);
+    if (!list.length) { el.innerHTML = '<span class="err">このパックからは何も出ません。中身を選んでください。</span>'; $('kPrev').innerHTML = ''; return; }
+    el.innerHTML = `${list.length}版が出ます。実際の確率：${Object.entries(r).map(([k, v]) => `${k} ${+(v / t * 100).toFixed(2)}%`).join('・')}` + (pk.guarantee10 && !Object.keys(gacha.ratesOf(id, M.RARITIES[pk.guarantee10].tier)).length ? '<br><span class="warn">確定枠のレアリティのカードが中身にないので、確定枠は働きません。</span>' : '');
+    $('kPrev').innerHTML = list.slice(0, 12).map((p) => cardHTML(p.id)).join('') + (list.length > 12 ? `<span class="hint">ほか${list.length - 12}版</span>` : '');
+  } catch (e) { el.textContent = e.message; }
+}
+
+// ---------- 数値 ----------
+function renderNums() {
+  const f = (g, k, label) => `<label class="f"><span>${label}</span><input type="number" min="0" data-gn="${g}" data-gk="${k}" value="${D.groups[g][k]}"></label>`;
+  $('p-nums').innerHTML = `<div class="sec"><h3>通常グループ（N / NR / R / RR / AR）</h3><div class="grid4">${f('normal', 'cost', 'コスト（インク）')}${f('normal', 'hp', 'HP')}${f('normal', 'atk', '攻撃力')}${f('normal', 'durability', '耐久度')}${f('normal', 'koPoints', '倒されたときの点')}</div></div>
+    <div class="sec"><h3>スーパーグループ（SR / SSR / ASR）</h3><div class="grid4">${f('super', 'cost', 'コスト（インク）')}${f('super', 'hp', 'HP')}${f('super', 'atk', '攻撃力')}${f('super', 'durability', '耐久度')}${f('super', 'koPoints', '倒されたときの点')}</div></div>
+    <p class="hint">同じグループのカードは、すべてこの数値になります。ペンケースの枚数・勝利点・通貨などのルールは data/master.js にあります。</p>`;
+  qa('[data-gn]').forEach((el) => el.oninput = () => { D.groups[el.dataset.gn][el.dataset.gk] = Math.max(0, Number(el.value) || 0); changed(); view(); });
+}
+
+// ---------- GitHub ----------
+const gh = () => D.settings.github;
+function renderGh() {
+  qa('[data-g]').forEach((el) => { const k = el.dataset.g; el.value = gh()[k] || ''; el.oninput = () => { gh()[k] = el.value.trim(); changed(); }; });
+  $('token').value = ss(TOKEN_KEY) || ls(TOKEN_KEY) || ''; $('remember').checked = !!ls(TOKEN_KEY);
+}
+const keepToken = () => { const v = $('token').value.trim(); ss(TOKEN_KEY, v || null); ls(TOKEN_KEY, $('remember').checked && v ? v : null); };
+$('token').oninput = keepToken; $('remember').onchange = keepToken;
+const log = (m, cls) => { $('ghLog').innerHTML = `<span class="${cls || ''}">${esc(m)}</span>`; };
+async function api(path, opt = {}) {
+  const tk = $('token').value.trim();
+  opt.headers = { Accept: 'application/vnd.github+json', ...(tk ? { Authorization: 'Bearer ' + tk } : {}), ...(opt.headers || {}) };
+  const r = await fetch('https://api.github.com' + path, opt), t = await r.text();
+  let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) { const err = new Error((j && j.message) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+  return j;
+}
+const cpath = (p) => { const g = gh(); return `/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${p.split('/').map(encodeURIComponent).join('/')}`; };
+function need() {
+  const g = gh(), miss = [];
+  if (!g.owner) miss.push('ユーザー名'); if (!g.repo) miss.push('リポジトリ名'); if (!$('token').value.trim()) miss.push('トークン');
+  if (miss.length) { log(miss.join('・') + ' を入れてください。', 'err'); return false; }
+  return true;
+}
+function b64enc(s) { const b = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(o); }
+function b64dec(s) { const bin = atob(s.replace(/\s/g, '')), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new TextDecoder().decode(b); }
+function errText(e) {
+  if (e.status === 401) return 'トークンが正しくないか、期限が切れています。';
+  if (e.status === 403) return 'このトークンには書き込みの権限がありません（Contents: Read and write が必要）。';
+  if (e.status === 404) return 'リポジトリかファイルが見つかりません。ユーザー名・リポジトリ名・パス・ブランチを確かめてください。';
+  if (e.status === 409) return '他の場所で同時に更新されました。もう一度保存してください。';
+  return e.message === 'Failed to fetch' ? 'GitHubにつながりませんでした。' : e.message;
+}
+async function putFile(path, b64, message) {
+  const g = gh(), ref = '?ref=' + encodeURIComponent(g.branch);
+  const sha = await api(cpath(path) + ref).then((f) => f.sha, (e) => { if (e.status === 404) return null; throw e; });
+  const body = { message, content: b64, branch: g.branch }; if (sha) body.sha = sha;
+  return api(cpath(path), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+$('ghTest').onclick = async () => {
+  if (!need()) return; log('確認中…');
+  try {
+    const g = gh(), r = await api(`/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}`);
+    const f = await api(cpath(g.path) + '?ref=' + encodeURIComponent(g.branch)).then(() => 'あり', (e) => { if (e.status === 404) return 'まだない（保存すると作られます）'; throw e; });
+    log(`つながりました。${r.full_name} / 書き込み権限: ${r.permissions?.push ? 'あり' : '不明'} / ${g.path}: ${f}`, 'ok');
+  } catch (e) { log(errText(e), 'err'); }
+};
+$('ghLoad').onclick = async () => {
+  if (!need()) return; log('読み込み中…');
+  try {
+    const keep = clone(gh()), f = await api(cpath(gh().path) + '?ref=' + encodeURIComponent(gh().branch));
+    const d = fix(JSON.parse(b64dec(f.content))); d.settings.github = { ...d.settings.github, ...keep };
+    D = d; PUB = clone(d); savedJSON = json(PUB); ls(DRAFT_KEY, null); renderAll(); status();
+    log(`GitHub の ${gh().path} を読み込みました（${Object.keys(D.cards).length}種類）。`, 'ok');
+  } catch (e) { log(errText(e), 'err'); }
+};
+function problems() {
+  const out = [];
+  for (const [id, c] of Object.entries(D.cards)) if (!printsOf(id).length) out.push(`「${c.name}」に版がありません`);
+  const g = createGacha(M);
+  for (const [id, pk] of Object.entries(M.PACKS)) if (pk.visible !== false && !g.contents(id).length) out.push(`「${pk.name}」の中身が空です`);
+  return out;
+}
+async function ghSave() {
+  if (!need()) { qa('nav.tabs button[data-t=gh]')[0].click(); return; }
+  const pr = problems();
+  if (pr.length) log('注意: ' + pr.join('、') + '（このまま保存します）', 'warn');
+  log((pr.length ? '注意: ' + pr.join('、') + '。' : '') + '保存中…');
+  try {
+    const r = await putFile(gh().path, b64enc(json(D)), $('cmsg').value.trim() || 'カードを更新');
+    PUB = clone(D); savedJSON = json(PUB); ls(DRAFT_KEY, null); status();
+    log(`保存しました（コミット ${r?.commit?.sha?.slice(0, 7) || ''}）。1分ほどでゲームに反映されます。`, 'ok'); toast('GitHubへ保存しました');
+  } catch (e) { log(errText(e), 'err'); toast('保存できませんでした'); }
+}
+$('ghSave').onclick = ghSave; $('saveTop').onclick = ghSave;
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && D) { e.preventDefault(); ghSave(); } });
+$('exportBtn').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json(D)], { type: 'application/json' })); a.download = 'cards.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('cards.json を書き出しました');
+};
+$('importBtn').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async function () {
+  const f = this.files[0]; this.value = ''; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.cards) throw new Error('cards がありません'); D = fix(d); changed(); renderAll(); toast('読み込みました'); }
+  catch (e) { toast('読み込めませんでした: ' + e.message); }
+};
+$('pwBtn').onclick = () => {
+  if (sha256($('pwOld').value) !== expectedHash()) { $('pwMsg').textContent = '今のパスワードが違います。'; return; }
+  if ($('pwNew').value.length < 6) { $('pwMsg').textContent = '新しいパスワードは6文字以上にしてください。'; return; }
+  D.settings.passHash = sha256($('pwNew').value); changed();
+  $('pwMsg').textContent = '変更しました。「GitHubへ保存」すると有効になります。'; $('pwOld').value = $('pwNew').value = '';
+};
+$('dropDraft').onclick = () => { ls(DRAFT_KEY, null); D = clone(PUB); renderAll(); status(); toast('公開中の内容に戻しました'); };
+
+})();
+</script>
+
+</body></html>
